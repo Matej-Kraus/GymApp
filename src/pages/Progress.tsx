@@ -1,20 +1,160 @@
-import { EmptyState, PageHeader } from '@/components/ui'
-import { ChartIcon } from '@/components/icons'
+import { useMemo, useState } from 'react'
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
+import { useAppState } from '@/state/AppStateContext'
+import { epley1RM, countsTowardProgress, findExercise, allExercises } from '@/core'
+import type { WorkoutSession } from '@/core'
+import { PageHeader, Card } from '@/components/ui'
+import { formatDateCZ } from '@/lib/format'
 
-/**
- * Obrazovka Progres (placeholder pro Fázi 1).
- * Grafy vývoje per cvik (max váha / 1RM / objem) a seznam PR přijdou ve Fázi 5.
- */
-export function Progress() {
+type Metric = 'maxWeight' | 'e1rm' | 'volume'
+const METRIC_LABELS: Record<Metric, string> = { maxWeight: 'Max váha (kg)', e1rm: 'Odh. 1RM (kg)', volume: 'Objem (kg)' }
+
+function getDataPoints(sessions: WorkoutSession[], exerciseId: string, metric: Metric) {
+  return sessions
+    .filter(s => s.entries.some(e => e.exerciseId === exerciseId))
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map(session => {
+      const entry = session.entries.find(e => e.exerciseId === exerciseId)!
+      const scoringSets = entry.sets.filter(countsTowardProgress)
+      let value = 0
+      if (metric === 'maxWeight') value = Math.max(0, ...scoringSets.map(s => s.weight))
+      else if (metric === 'e1rm') value = Math.max(0, ...scoringSets.map(s => epley1RM(s.weight, s.reps)))
+      else value = scoringSets.reduce((sum, s) => sum + s.weight * s.reps, 0)
+      return { date: formatDateCZ(session.date), value: Math.round(value * 10) / 10 }
+    })
+}
+
+function PRList({ sessions }: { sessions: WorkoutSession[] }) {
+  const prs = useMemo(() => {
+    const map = new Map<string, { name: string; weight: number; reps: number; date: string; e1rm: number }>()
+    for (const session of sessions) {
+      for (const entry of session.entries) {
+        for (const set of entry.sets) {
+          if (!set.isPR) continue
+          const e1rm = epley1RM(set.weight, set.reps)
+          const existing = map.get(entry.exerciseId)
+          if (!existing || e1rm > existing.e1rm) {
+            map.set(entry.exerciseId, { name: entry.exerciseName, weight: set.weight, reps: set.reps, date: session.date, e1rm })
+          }
+        }
+      }
+    }
+    return [...map.values()].sort((a, b) => b.e1rm - a.e1rm)
+  }, [sessions])
+
+  if (!prs.length) return <p className="text-sm text-muted text-center py-4">Zatím žádné PR. Odtrenuj první trénink!</p>
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-1.5">
+      {prs.map((pr, i) => (
+        <div key={i} className="flex items-center gap-3 rounded-card border border-border bg-surface px-3 py-2">
+          <span className="font-display text-lg font-bold text-accent w-7 text-center">{i + 1}</span>
+          <div className="flex-1 min-w-0">
+            <div className="text-sm font-semibold truncate">{pr.name}</div>
+            <div className="text-xs text-muted">{formatDateCZ(pr.date)}</div>
+          </div>
+          <div className="text-right">
+            <div className="font-display font-bold tabular">{pr.reps}×{pr.weight} kg</div>
+            <div className="text-xs text-muted">1RM≈{Math.round(pr.e1rm)} kg</div>
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function Progress() {
+  const { data } = useAppState()
+  const exercises = allExercises(data.customExercises)
+
+  // Cviky, které se aspoň jednou odcvičily
+  const loggedIds = useMemo(() => {
+    const ids = new Set<string>()
+    data.sessions.forEach(s => s.entries.forEach(e => ids.add(e.exerciseId)))
+    return [...ids]
+  }, [data.sessions])
+
+  const [selectedId, setSelectedId] = useState<string>(loggedIds[0] ?? '')
+  const [metric, setMetric] = useState<Metric>('maxWeight')
+
+  const chartData = useMemo(
+    () => selectedId ? getDataPoints(data.sessions, selectedId, metric) : [],
+    [data.sessions, selectedId, metric]
+  )
+
+  const exercise = exercises.find(e => e.id === selectedId)
+
+  return (
+    <div className="space-y-5">
       <PageHeader title="Progres" subtitle="Grafy a rekordy" />
 
-      <EmptyState
-        icon={<ChartIcon className="size-7" />}
-        title="Zatím není co zobrazit"
-        description="Grafy vývoje síly a seznam osobních rekordů (PR) přidáme ve Fázi 5."
-      />
+      {loggedIds.length === 0 ? (
+        <p className="text-center text-sm text-muted py-8">Zatím žádná data. Odtrénuj první trénink!</p>
+      ) : (
+        <>
+          {/* Výběr cviku */}
+          <select
+            value={selectedId}
+            onChange={e => setSelectedId(e.target.value)}
+            className="h-12 w-full rounded-btn bg-surface-2 px-4 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent"
+          >
+            {loggedIds.map(id => {
+              const ex = findExercise(id, data.customExercises) ?? exercises.find(e => e.id === id)
+              return <option key={id} value={id}>{ex?.name ?? id}</option>
+            })}
+          </select>
+
+          {/* Metriky */}
+          <div className="flex gap-1 rounded-btn bg-surface-2 p-1">
+            {(Object.keys(METRIC_LABELS) as Metric[]).map(m => (
+              <button
+                key={m}
+                onClick={() => setMetric(m)}
+                className={`flex-1 rounded-[0.55rem] py-2 text-xs font-semibold transition ${metric === m ? 'bg-accent text-accent-fg' : 'text-muted'}`}
+              >
+                {m === 'maxWeight' ? 'Váha' : m === 'e1rm' ? '1RM' : 'Objem'}
+              </button>
+            ))}
+          </div>
+
+          {/* Graf */}
+          <Card className="p-0 overflow-hidden">
+            <div className="px-4 pt-3 pb-1">
+              <div className="font-display text-sm font-bold">{exercise?.name ?? selectedId}</div>
+              <div className="text-xs text-muted">{METRIC_LABELS[metric]}</div>
+            </div>
+            {chartData.length < 2 ? (
+              <p className="text-center text-xs text-muted py-8">Potřebuješ aspoň 2 tréninky pro zobrazení trendu.</p>
+            ) : (
+              <ResponsiveContainer width="100%" height={220}>
+                <AreaChart data={chartData} margin={{ top: 8, right: 16, left: -10, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="grad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#c6ff00" stopOpacity={0.25} />
+                      <stop offset="95%" stopColor="#c6ff00" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2e" vertical={false} />
+                  <XAxis dataKey="date" tick={{ fill: '#8a8a93', fontSize: 10 }} tickLine={false} axisLine={false} />
+                  <YAxis tick={{ fill: '#8a8a93', fontSize: 10 }} tickLine={false} axisLine={false} width={40} />
+                  <Tooltip
+                    contentStyle={{ background: '#161618', border: '1px solid #2a2a2e', borderRadius: 12, fontSize: 12 }}
+                    labelStyle={{ color: '#fafafa', fontWeight: 700 }}
+                    itemStyle={{ color: '#c6ff00' }}
+                  />
+                  <Area type="monotone" dataKey="value" stroke="#c6ff00" strokeWidth={2} fill="url(#grad)" dot={{ fill: '#c6ff00', r: 3 }} activeDot={{ r: 5 }} />
+                </AreaChart>
+              </ResponsiveContainer>
+            )}
+          </Card>
+        </>
+      )}
+
+      {/* PR seznam */}
+      <section className="space-y-2">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">Osobní rekordy</h2>
+        <PRList sessions={data.sessions} />
+      </section>
     </div>
   )
 }

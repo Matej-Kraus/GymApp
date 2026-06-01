@@ -24,3 +24,6 @@ Thumbs.db
 
 # Vite cache
 .vite
+
+# Lokální (osobní) nastavení Claude Code
+.claude/settings.local.json

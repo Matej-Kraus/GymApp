@@ -27,3 +27,6 @@ Thumbs.db
 
 # Lokální (osobní) nastavení Claude Code
 .claude/settings.local.json
+
+# Výstupy nástrojů
+graphify-out/

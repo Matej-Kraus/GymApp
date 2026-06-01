@@ -1,0 +1,167 @@
+{
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\package.json": {
+    "mtime": 1780351356.542616,
+    "ast_hash": "7f930aba84dd8b3313e54cfbfff1402f",
+    "semantic_hash": "7f930aba84dd8b3313e54cfbfff1402f"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\src\\App.tsx": {
+    "mtime": 1780349982.2790315,
+    "ast_hash": "2a22807f5219f2bb5a0bdb3850532cf8",
+    "semantic_hash": "2a22807f5219f2bb5a0bdb3850532cf8"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\src\\components\\Layout.tsx": {
+    "mtime": 1780350142.8229382,
+    "ast_hash": "bd7488cfa1b75e944ec12de22a7570d0",
+    "semantic_hash": "bd7488cfa1b75e944ec12de22a7570d0"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\src\\components\\icons.tsx": {
+    "mtime": 1780350112.5061555,
+    "ast_hash": "351d0e23a3ed4a6a7b48747a32abc670",
+    "semantic_hash": "351d0e23a3ed4a6a7b48747a32abc670"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\src\\components\\ui.tsx": {
+    "mtime": 1780350134.3269596,
+    "ast_hash": "6902d7d1005e40e4fc0ec442d08229b7",
+    "semantic_hash": "6902d7d1005e40e4fc0ec442d08229b7"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\src\\core\\ids.ts": {
+    "mtime": 1780351197.7692194,
+    "ast_hash": "9c527f3d50c2dfd36f889144fe216005",
+    "semantic_hash": "9c527f3d50c2dfd36f889144fe216005"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\src\\core\\index.ts": {
+    "mtime": 1780351279.001083,
+    "ast_hash": "2e7407c786c303313383b15929c4360f",
+    "semantic_hash": "2e7407c786c303313383b15929c4360f"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\src\\core\\progression.test.ts": {
+    "mtime": 1780351349.377833,
+    "ast_hash": "f73b980aa8cf50ab6a775dae1053961d",
+    "semantic_hash": "f73b980aa8cf50ab6a775dae1053961d"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\src\\core\\progression.ts": {
+    "mtime": 1780351264.380981,
+    "ast_hash": "61cd55183d1a2e876f9acb1e680ed8c0",
+    "semantic_hash": "61cd55183d1a2e876f9acb1e680ed8c0"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\src\\core\\records.ts": {
+    "mtime": 1780351235.1051788,
+    "ast_hash": "a75f60acd67eb2f335b4bd59605e4b6e",
+    "semantic_hash": "a75f60acd67eb2f335b4bd59605e4b6e"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\src\\core\\stats.ts": {
+    "mtime": 1780351211.890347,
+    "ast_hash": "ed795a6e01e7f1a70738c44c4ac1eaa7",
+    "semantic_hash": "ed795a6e01e7f1a70738c44c4ac1eaa7"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\src\\core\\storage.ts": {
+    "mtime": 1780351277.0839438,
+    "ast_hash": "aa94fc0bfa66f3bef9e4f9fb697b0572",
+    "semantic_hash": "aa94fc0bfa66f3bef9e4f9fb697b0572"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\src\\core\\types.ts": {
+    "mtime": 1780351194.9581592,
+    "ast_hash": "de3c86e95492eebac63849cfb67bc7d2",
+    "semantic_hash": "de3c86e95492eebac63849cfb67bc7d2"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\src\\core\\units.ts": {
+    "mtime": 1780351203.8990908,
+    "ast_hash": "644b2519aea824f8f213b5926d4c1bf1",
+    "semantic_hash": "644b2519aea824f8f213b5926d4c1bf1"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\src\\lib\\format.ts": {
+    "mtime": 1780350210.9272895,
+    "ast_hash": "0f0ac557b9137a03f6203da13b235b0b",
+    "semantic_hash": "0f0ac557b9137a03f6203da13b235b0b"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\src\\lib\\id.ts": {
+    "mtime": 1780349916.2894487,
+    "ast_hash": "29d25c289ace04b04e06b7cb2c33c4b1",
+    "semantic_hash": "29d25c289ace04b04e06b7cb2c33c4b1"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\src\\lib\\localStorageStore.ts": {
+    "mtime": 1780351352.5094671,
+    "ast_hash": "fdea745cb5c049f9394d07dcff3db042",
+    "semantic_hash": "fdea745cb5c049f9394d07dcff3db042"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\src\\lib\\storage.ts": {
+    "mtime": 1780349928.5197203,
+    "ast_hash": "3197c3fa3cf1cac0ed8274235664abd9",
+    "semantic_hash": "3197c3fa3cf1cac0ed8274235664abd9"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\src\\main.tsx": {
+    "mtime": 1780349977.7519765,
+    "ast_hash": "3c149f9c67827dc013dad1f8d91d1f70",
+    "semantic_hash": "3c149f9c67827dc013dad1f8d91d1f70"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\src\\pages\\Dashboard.tsx": {
+    "mtime": 1780350224.5921047,
+    "ast_hash": "58ee07a0899c486e56715b704e376b8d",
+    "semantic_hash": "58ee07a0899c486e56715b704e376b8d"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\src\\pages\\History.tsx": {
+    "mtime": 1780350234.0683,
+    "ast_hash": "c0da01b0db0435501e95bfe807e75fa4",
+    "semantic_hash": "c0da01b0db0435501e95bfe807e75fa4"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\src\\pages\\Progress.tsx": {
+    "mtime": 1780350237.3365552,
+    "ast_hash": "0d1e0dd609184acd7c068cea77a731c3",
+    "semantic_hash": "0d1e0dd609184acd7c068cea77a731c3"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\src\\pages\\Settings.tsx": {
+    "mtime": 1780350249.995412,
+    "ast_hash": "f5d38e3282d666ae91ab932b1aff7cdd",
+    "semantic_hash": "f5d38e3282d666ae91ab932b1aff7cdd"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\src\\pages\\Splits.tsx": {
+    "mtime": 1780350231.8665578,
+    "ast_hash": "eb1c1bac1b4031e522807e1c0da4faf2",
+    "semantic_hash": "eb1c1bac1b4031e522807e1c0da4faf2"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\src\\state\\AppStateContext.tsx": {
+    "mtime": 1780349948.6445503,
+    "ast_hash": "c21106811397957c1d5245fa821b1756",
+    "semantic_hash": "c21106811397957c1d5245fa821b1756"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\src\\types\\index.ts": {
+    "mtime": 1780349913.0221035,
+    "ast_hash": "39e0a45a7e6de5d9452853f99466641e",
+    "semantic_hash": "39e0a45a7e6de5d9452853f99466641e"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\src\\vite-env.d.ts": {
+    "mtime": 1780349888.1968708,
+    "ast_hash": "0352474ba2918efe13895edbc3780d94",
+    "semantic_hash": "0352474ba2918efe13895edbc3780d94"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\tsconfig.json": {
+    "mtime": 1780350295.4532487,
+    "ast_hash": "b0c17f6c19ce8b0ba6624309896f27ce",
+    "semantic_hash": "b0c17f6c19ce8b0ba6624309896f27ce"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\vite.config.ts": {
+    "mtime": 1780349880.852954,
+    "ast_hash": "f3ae94e1ffc84deb4f0557b3605d4d95",
+    "semantic_hash": "f3ae94e1ffc84deb4f0557b3605d4d95"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\vitest.config.ts": {
+    "mtime": 1780351355.5720446,
+    "ast_hash": "cb8d7af11c4d92f3dd988245bd685e67",
+    "semantic_hash": "cb8d7af11c4d92f3dd988245bd685e67"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\README.md": {
+    "mtime": 1780350425.1113672,
+    "ast_hash": "8c5c3e23fbdee26affcc7797e23d4b52",
+    "semantic_hash": "8c5c3e23fbdee26affcc7797e23d4b52"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\docs\\workout-tracker-prompt.md": {
+    "mtime": 1780347840.556227,
+    "ast_hash": "ce3b8f7bb5267cd657a1eb736cbbdc64",
+    "semantic_hash": "ce3b8f7bb5267cd657a1eb736cbbdc64"
+  },
+  "C:\\Users\\Mat\u011bj\\projekty\\moje-app\\index.html": {
+    "mtime": 1780349875.9846177,
+    "ast_hash": "5becb6394a555840f71ef4281c01ffff",
+    "semantic_hash": "5becb6394a555840f71ef4281c01ffff"
+  }
+}

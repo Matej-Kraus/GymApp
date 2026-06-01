@@ -1,0 +1,121 @@
+/**
+ * DATOVÝ MODEL APLIKACE — jádro ("mozek").
+ *
+ * Tahle složka /src/core NESMÍ importovat React ani nic z prohlížeče.
+ * Je to schválně: stejný model + logiku chceme později použít beze změny
+ * v nativní mobilní verzi (React Native + Expo). Měnit se budou jen obrazovky.
+ */
+
+/** Svalová skupina cviku. */
+export type MuscleGroup =
+  | 'Chest'
+  | 'Back'
+  | 'Legs'
+  | 'Shoulders'
+  | 'Arms'
+  | 'Core'
+
+/** Kategorie cviku pro splity (Push / Pull / Legs / Core). */
+export type Category = 'Push' | 'Pull' | 'Legs' | 'Core'
+
+/** Druh vybavení. */
+export type Equipment =
+  | 'Barbell'
+  | 'Dumbbell'
+  | 'Machine'
+  | 'Bodyweight'
+  | 'Cable'
+  | 'Other'
+
+/** Jednotky váhy. Default kg. */
+export type Unit = 'kg' | 'lb'
+
+/**
+ * Role série:
+ *  - 'warmup'  = rozcvička, NEPOČÍTÁ se do progrese ani PR
+ *  - 'working' = pracovní (těžká) série — málo opakování, strop 9
+ *  - 'backoff' = odlehčená série (−20 % váhy) — cíl co nejvíc opakování
+ */
+export type SetRole = 'warmup' | 'working' | 'backoff'
+
+/** Jeden cvik v knihovně cviků. */
+export interface Exercise {
+  id: string
+  name: string // např. "Bench Press"
+  muscleGroup: MuscleGroup
+  category: Category // pro zařazení do splitů
+  equipment: Equipment
+  /** Cvik s vlastní vahou (shyby, dipy): váha = PŘIDANÁ (0 = jen tělo). */
+  isBodyweight: boolean
+  imageUrl: string | null
+  /** true = vytvořil ho uživatel (ne z databáze cviků). */
+  isCustom: boolean
+  /** Doporučený rozsah opakování, např. [5, 9]. */
+  defaultRepRange: [number, number]
+  /** Doporučený počet pracovních sérií, např. 3. */
+  defaultSets: number
+}
+
+/** Tréninkový split = pojmenovaná sada cviků (např. "Push"). */
+export interface Split {
+  id: string
+  name: string
+  /** ID cviků v pořadí, v jakém se mají v tréninku cvičit. */
+  exerciseIds: string[]
+}
+
+/** Jedna odcvičená série. */
+export interface SetLog {
+  /** Váha v kg. U bodyweight cviků = PŘIDANÁ váha (0 = jen tělo). */
+  weight: number
+  reps: number
+  /** RPE 1–10 (jak blízko selhání). null = nezadáno. */
+  rpe: number | null
+  completed: boolean
+  /** Role série (warmup/working/backoff). */
+  role: SetRole
+  /** Osobní rekord — počítá se automaticky (jen working/backoff). */
+  isPR: boolean
+}
+
+/** Jeden cvik v rámci tréninku + jeho série. */
+export interface WorkoutEntry {
+  exerciseId: string
+  /** Název ukládáme i textem — kdyby se cvik z knihovny smazal. */
+  exerciseName: string
+  sets: SetLog[]
+}
+
+/** Celý jeden odtrénovaný trénink. */
+export interface WorkoutSession {
+  id: string
+  /** ISO řetězec, např. "2026-06-01T18:30:00.000Z". */
+  date: string
+  splitId: string | null
+  /** Název splitu ukládáme i textem (kdyby se split smazal). */
+  splitName: string
+  entries: WorkoutEntry[]
+  durationMinutes: number | null
+  notes: string
+}
+
+/** Uživatelská nastavení. */
+export interface Settings {
+  /** Zobrazované jednotky (default kg). Interně počítáme vždy v kg. */
+  unit: Unit
+  /** Nejmenší dostupný kotouč v kg → na něj zaokrouhlujeme přírůstky. */
+  smallestPlateKg: number
+}
+
+/**
+ * Kompletní stav aplikace tak, jak ho ukládáme i exportujeme (záloha).
+ */
+export interface AppData {
+  /** Verze formátu dat — kvůli budoucím migracím. */
+  version: number
+  /** Vlastní cviky vytvořené uživatelem. */
+  customExercises: Exercise[]
+  splits: Split[]
+  sessions: WorkoutSession[]
+  settings: Settings
+}

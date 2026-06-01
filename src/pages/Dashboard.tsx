@@ -10,7 +10,7 @@ function sessionVolume(session: WorkoutSession): number {
   let total = 0
   for (const entry of session.entries) {
     for (const set of entry.sets) {
-      if (set.completed && !set.isWarmup) total += set.weight * set.reps
+      if (set.completed && set.role !== 'warmup') total += set.weight * set.reps
     }
   }
   return total
@@ -18,7 +18,7 @@ function sessionVolume(session: WorkoutSession): number {
 
 function countWorkingSets(session: WorkoutSession): number {
   return session.entries.reduce(
-    (n, e) => n + e.sets.filter((s) => s.completed && !s.isWarmup).length,
+    (n, e) => n + e.sets.filter((s) => s.completed && s.role !== 'warmup').length,
     0,
   )
 }

@@ -1,39 +1,21 @@
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAppState } from '@/state/AppStateContext'
 import { Card, EmptyState, PageHeader, Stat, buttonClasses, cn } from '@/components/ui'
 import { DumbbellIcon, PlusIcon } from '@/components/icons'
 import { formatLongCZ, isThisMonth, isThisWeek } from '@/lib/format'
-import type { WorkoutSession } from '@/types'
-
-// Objem tréninku = Σ (váha × repy) přes DOKONČENÉ, ne-warmup série.
-function sessionVolume(session: WorkoutSession): number {
-  let total = 0
-  for (const entry of session.entries) {
-    for (const set of entry.sets) {
-      if (set.completed && set.role !== 'warmup') total += set.weight * set.reps
-    }
-  }
-  return total
-}
-
-function countWorkingSets(session: WorkoutSession): number {
-  return session.entries.reduce(
-    (n, e) => n + e.sets.filter((s) => s.completed && s.role !== 'warmup').length,
-    0,
-  )
-}
+import { sessionVolume, countScoringSets } from '@/core'
 
 export function Dashboard() {
   const { data } = useAppState()
+  const navigate = useNavigate()
   const { splits, sessions } = data
+  const [showSplitPicker, setShowSplitPicker] = useState(false)
 
   const hasSplits = splits.length > 0
-
-  // Nejnovější trénink (kopii pole seřadíme sestupně podle data).
-  const lastSession =
-    sessions.length > 0
-      ? [...sessions].sort((a, b) => b.date.localeCompare(a.date))[0]
-      : null
+  const lastSession = sessions.length > 0
+    ? [...sessions].sort((a, b) => b.date.localeCompare(a.date))[0]
+    : null
 
   const weekCount = sessions.filter((s) => isThisWeek(s.date)).length
   const monthCount = sessions.filter((s) => isThisMonth(s.date)).length
@@ -45,18 +27,14 @@ export function Dashboard() {
     <div className="space-y-6">
       <PageHeader title="Workout" subtitle={today} />
 
-      {/* Hlavní akce — spuštění tréninku (zatím vede na výběr splitu) */}
-      <Link
-        to="/splits"
-        aria-disabled={!hasSplits}
-        className={cn(
-          buttonClasses('primary', 'lg'),
-          'w-full',
-          !hasSplits && 'pointer-events-none opacity-40',
-        )}
+      {/* Hlavní CTA */}
+      <button
+        disabled={!hasSplits}
+        onClick={() => setShowSplitPicker(true)}
+        className={cn(buttonClasses('primary', 'lg'), 'w-full')}
       >
         Spustit trénink
-      </Link>
+      </button>
 
       {!hasSplits ? (
         <EmptyState
@@ -76,7 +54,7 @@ export function Dashboard() {
             <Stat label="Tento měsíc" value={monthCount} />
           </div>
 
-          {lastSession ? (
+          {lastSession && (
             <section className="space-y-2">
               <h2 className="text-sm font-semibold text-muted">Poslední trénink</h2>
               <Card className="space-y-3">
@@ -94,19 +72,39 @@ export function Dashboard() {
                   </div>
                   <div>
                     <div className="font-display text-xl font-bold tabular leading-none">
-                      {countWorkingSets(lastSession)}
+                      {countScoringSets(lastSession)}
                     </div>
                     <div className="mt-1 text-xs text-muted">Sérií</div>
                   </div>
                 </div>
               </Card>
             </section>
-          ) : (
-            <p className="text-sm text-muted">
-              Zatím žádný odtrénovaný trénink. Klikni na „Spustit trénink".
-            </p>
           )}
         </>
+      )}
+
+      {/* Výběr splitu (modal) */}
+      {showSplitPicker && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-bg/95 backdrop-blur-sm">
+          <div className="mx-auto flex w-full max-w-md flex-1 flex-col p-4 pt-8">
+            <div className="flex items-center justify-between mb-5">
+              <h2 className="font-display text-xl font-bold">Vyber split</h2>
+              <button onClick={() => setShowSplitPicker(false)} className="text-muted hover:text-fg text-xl">✕</button>
+            </div>
+            <ul className="space-y-2">
+              {splits.map((split) => (
+                <button
+                  key={split.id}
+                  onClick={() => { setShowSplitPicker(false); navigate(`/workout/${split.id}`) }}
+                  className="flex w-full items-center justify-between rounded-card border border-border bg-surface px-4 py-4 text-left hover:border-accent/50 transition"
+                >
+                  <span className="font-display text-lg font-bold">{split.name}</span>
+                  <span className="text-xs text-muted">{split.exerciseIds.length} cviků</span>
+                </button>
+              ))}
+            </ul>
+          </div>
+        </div>
       )}
     </div>
   )

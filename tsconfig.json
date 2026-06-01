@@ -1,0 +1,36 @@
+{
+  "compilerOptions": {
+    /* Cílová verze JS a knihovny prostředí prohlížeče */
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+
+    /* Moduly — necháváme bundlovat Vite */
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+
+    /* React */
+    "jsx": "react-jsx",
+
+    /* Přísnost — chytá chyby dřív (proto jsme zvolili TypeScript) */
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+
+    /* Aby šel knihovní kód přeskočit při typové kontrole (rychlejší) */
+    "skipLibCheck": true,
+
+    /* Alias "@/..." => "src/..." (musí ladit s vite.config.ts).
+       V TypeScriptu 6 se "paths" berou relativně k tomuhle souboru,
+       takže "baseUrl" už není potřeba. */
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src", "vite.config.ts"]
+}

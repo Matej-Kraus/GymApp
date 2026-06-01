@@ -1,0 +1,100 @@
+@import 'tailwindcss';
+
+/*
+  ───────────────────────────────────────────────────────────────────────────
+  DESIGN SYSTEM — Workout Tracker
+  Tmavý, vysoký kontrast, "čísla jsou hrdinové". Akcent = elektrická limetka.
+
+  V Tailwindu v4 se návrhové tokeny definují v bloku @theme a rovnou z nich
+  vznikají utility třídy. Příklady:
+    --color-accent   →  bg-accent / text-accent / border-accent
+    --color-surface  →  bg-surface
+    --font-display   →  font-display
+    --radius-card    →  rounded-card
+  Když budeš chtít cokoli změnit (třeba akcentní barvu), stačí upravit tady.
+  ───────────────────────────────────────────────────────────────────────────
+*/
+@theme {
+  /* Pozadí a povrchy (grafitově černá, ne čistě #000) */
+  --color-bg: #0e0e10; /* hlavní pozadí appky */
+  --color-surface: #161618; /* karty */
+  --color-surface-2: #1f1f23; /* inputy, zvýrazněné plochy */
+  --color-border: #2a2a2e; /* jemné oddělovače */
+
+  /* Text */
+  --color-fg: #fafafa; /* hlavní text */
+  --color-muted: #8a8a93; /* sekundární text */
+
+  /* Akcent — používat STŘÍDMĚ: hlavní CTA, dokončené série, PR */
+  --color-accent: #c6ff00; /* elektrická limetka */
+  --color-accent-fg: #0e0e10; /* text NA akcentu (tmavý kvůli kontrastu) */
+
+  /* Stavové barvy */
+  --color-danger: #ff4d4d;
+
+  /* Typografie */
+  --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Hanken Grotesk', ui-sans-serif, system-ui, sans-serif;
+
+  /* Zaoblení */
+  --radius-card: 1rem;
+  --radius-btn: 0.75rem;
+}
+
+/* ── Globální základ ─────────────────────────────────────────────────────── */
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Nadpisy a třída .font-display běží na display fontu */
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    font-weight: 700;
+  }
+
+  /* Čísla zarovnaná na stejnou šířku (váhy/repy hezky "neposkakují") */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Skryjeme ošklivé +/- šipky u number inputů */
+  input[type='number']::-webkit-outer-spin-button,
+  input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type='number'] {
+    -moz-appearance: textfield;
+  }
+
+  /* Příjemnější focus-ring v akcentní barvě */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* ── Drobné utility ──────────────────────────────────────────────────────── */
+@layer utilities {
+  /* Bezpečná zóna dole (telefony s gesture barem) */
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .h-safe-bottom {
+    height: env(safe-area-inset-bottom);
+  }
+}

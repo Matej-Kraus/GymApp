@@ -1,0 +1,26 @@
+# Závislosti
+node_modules
+
+# Build výstupy
+dist
+dist-ssr
+*.local
+
+# Tajemství / klíče (NIKDY necommitovat!)
+.env
+.env.*
+!.env.example
+
+# Logy
+*.log
+npm-debug.log*
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+Thumbs.db
+
+# Vite cache
+.vite

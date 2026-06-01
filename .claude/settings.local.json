@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm --version)",
+      "Bash(git --version)",
+      "PowerShell(npm *)",
+      "PowerShell(winget install *)",
+      "Bash(git init *)",
+      "Bash(git config *)",
+      "Bash(echo \"git identita nastavena: $\\(git config user.name\\) <$\\(git config user.email\\)>\")"
+    ]
+  }
+}

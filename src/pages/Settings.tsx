@@ -8,10 +8,11 @@ const UNIT_OPTIONS: Unit[] = ['kg', 'lb']
 const PLATE_OPTIONS = [1.25, 2.5, 5]
 
 export function Settings() {
-  const { data, updateSettings, resetAllData, replaceAllData } = useAppState()
+  const { data, updateSettings, resetAllData, replaceAllData, loadSampleData, deleteSampleData } = useAppState()
   const { unit, smallestPlateKg } = data.settings
   const fileRef = useRef<HTMLInputElement>(null)
   const [importStatus, setImportStatus] = useState<'ok' | 'err' | null>(null)
+  const hasSampleData = data.sessions.some((s) => s.isSample) || data.splits.some((s) => s.isSample)
 
   // ── Export ─────────────────────────────────────────────────────────────
   function handleExport() {
@@ -104,6 +105,31 @@ export function Settings() {
         <Card>
           <p className="text-xs text-muted">Workout Tracker · 100 % offline · data v prohlížeči · žádné účty, žádné reklamy.</p>
           <p className="mt-1 text-xs text-muted">Verze dat: {data.version}</p>
+        </Card>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">Ukázková data</h2>
+        <Card className="space-y-3">
+          <p className="text-xs text-muted">
+            Načti 2 ukázkové tréninky (Push + Pull) s vyplněnými sériemi — pro rychlé otestování aplikace.
+          </p>
+          {!hasSampleData ? (
+            <Button variant="secondary" size="sm" className="w-full" onClick={loadSampleData}>
+              Načíst ukázková data
+            </Button>
+          ) : (
+            <Button
+              variant="danger"
+              size="sm"
+              className="w-full"
+              onClick={() => {
+                if (confirm('Smazat ukázková data? Vlastní tréninky zůstanou.')) deleteSampleData()
+              }}
+            >
+              Smazat ukázková data
+            </Button>
+          )}
         </Card>
       </section>
 

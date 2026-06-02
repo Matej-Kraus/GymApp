@@ -11,6 +11,7 @@ export function Dashboard() {
   const navigate = useNavigate()
   const { splits, sessions } = data
   const [showSplitPicker, setShowSplitPicker] = useState(false)
+  const [splitPickerStep, setSplitPickerStep] = useState<string>('groups')
 
   const hasSplits = splits.length > 0
   const lastSession = sessions.length > 0
@@ -22,6 +23,16 @@ export function Dashboard() {
 
   const todayRaw = formatLongCZ(new Date().toISOString())
   const today = todayRaw.charAt(0).toUpperCase() + todayRaw.slice(1)
+
+  type GroupEntry = { groupName: string; splits: typeof splits }
+  const groupMap = new Map<string, GroupEntry>()
+  for (const split of splits) {
+    const key = split.groupId ?? '__custom__'
+    const name = split.groupName ?? 'Vlastní splity'
+    if (!groupMap.has(key)) groupMap.set(key, { groupName: name, splits: [] })
+    groupMap.get(key)!.splits.push(split)
+  }
+  const groups = [...groupMap.entries()]
 
   return (
     <div className="space-y-6">
@@ -87,22 +98,80 @@ export function Dashboard() {
       {showSplitPicker && (
         <div className="fixed inset-0 z-50 flex flex-col bg-bg/95 backdrop-blur-sm">
           <div className="mx-auto flex w-full max-w-md flex-1 flex-col p-4 pt-8">
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="font-display text-xl font-bold">Vyber split</h2>
-              <button onClick={() => setShowSplitPicker(false)} className="text-muted hover:text-fg text-xl">✕</button>
-            </div>
-            <ul className="space-y-2">
-              {splits.map((split) => (
-                <button
-                  key={split.id}
-                  onClick={() => { setShowSplitPicker(false); navigate(`/workout/${split.id}`) }}
-                  className="flex w-full items-center justify-between rounded-card border border-border bg-surface px-4 py-4 text-left hover:border-accent/50 transition"
-                >
-                  <span className="font-display text-lg font-bold">{split.name}</span>
-                  <span className="text-xs text-muted">{split.exerciseIds.length} cviků</span>
-                </button>
-              ))}
-            </ul>
+
+            {splitPickerStep === 'groups' ? (
+              <>
+                <div className="flex items-center justify-between mb-5">
+                  <h2 className="font-display text-xl font-bold">Vyber trénink</h2>
+                  <button
+                    onClick={() => { setShowSplitPicker(false); setSplitPickerStep('groups') }}
+                    className="text-muted hover:text-fg text-xl"
+                  >✕</button>
+                </div>
+                <ul className="space-y-2">
+                  {groups.map(([groupId, group]) => {
+                    const hasOnlyOne = group.splits.length === 1
+                    return (
+                      <button
+                        key={groupId}
+                        onClick={() => {
+                          if (hasOnlyOne) {
+                            setShowSplitPicker(false)
+                            setSplitPickerStep('groups')
+                            navigate(`/workout/${group.splits[0].id}`)
+                          } else {
+                            setSplitPickerStep(groupId)
+                          }
+                        }}
+                        className="flex w-full items-center justify-between rounded-card border border-border bg-surface px-4 py-4 text-left hover:border-accent/50 transition"
+                      >
+                        <div>
+                          <span className="font-display text-lg font-bold">{group.groupName}</span>
+                          <div className="text-xs text-muted mt-0.5">{group.splits.length} {group.splits.length === 1 ? 'den' : group.splits.length < 5 ? 'dny' : 'dní'}</div>
+                        </div>
+                        {!hasOnlyOne && <span className="text-muted">›</span>}
+                      </button>
+                    )
+                  })}
+                </ul>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center gap-3 mb-5">
+                  <button
+                    onClick={() => setSplitPickerStep('groups')}
+                    className="text-muted hover:text-fg text-xl"
+                  >‹</button>
+                  <h2 className="font-display text-xl font-bold flex-1">
+                    {groupMap.get(splitPickerStep)?.groupName}
+                  </h2>
+                  <button
+                    onClick={() => { setShowSplitPicker(false); setSplitPickerStep('groups') }}
+                    className="text-muted hover:text-fg text-xl"
+                  >✕</button>
+                </div>
+                <ul className="space-y-2">
+                  {(groupMap.get(splitPickerStep)?.splits ?? []).map((split) => (
+                    <button
+                      key={split.id}
+                      onClick={() => {
+                        setShowSplitPicker(false)
+                        setSplitPickerStep('groups')
+                        navigate(`/workout/${split.id}`)
+                      }}
+                      className="flex w-full items-center justify-between rounded-card border border-border bg-surface px-4 py-4 text-left hover:border-accent/50 transition"
+                    >
+                      <div>
+                        <span className="font-display text-lg font-bold">{split.name}</span>
+                        <div className="text-xs text-muted mt-0.5">{split.exerciseIds.length} cviků</div>
+                      </div>
+                      <span className="text-muted">›</span>
+                    </button>
+                  ))}
+                </ul>
+              </>
+            )}
+
           </div>
         </div>
       )}

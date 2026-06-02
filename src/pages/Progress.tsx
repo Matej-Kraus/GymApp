@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
 import { useAppState } from '@/state/AppStateContext'
-import { epley1RM, countsTowardProgress, findExercise, allExercises } from '@/core'
+import { epley1RM, countsTowardProgress, findExercise, allExercises, createId } from '@/core'
 import type { WorkoutSession } from '@/core'
 import { PageHeader, Card, Button } from '@/components/ui'
 import { formatDateCZ } from '@/lib/format'
@@ -64,7 +64,7 @@ function PRList({ sessions }: { sessions: WorkoutSession[] }) {
 }
 
 export function Progress() {
-  const { data, logBodyWeight, deleteBodyWeightEntry } = useAppState()
+  const { data, logBodyWeight, deleteBodyWeightEntry, addGoal, deleteGoal } = useAppState()
   const exercises = allExercises(data.customExercises)
 
   // Cviky, které se aspoň jednou odcvičily
@@ -83,6 +83,40 @@ export function Progress() {
   )
 
   const exercise = exercises.find(e => e.id === selectedId)
+
+  const currentGoal = data.goals.find((g) => g.exerciseId === selectedId)
+  const [goalInput, setGoalInput] = useState('')
+  const [deadlineInput, setDeadlineInput] = useState('')
+
+  const currentE1RM = useMemo(() => {
+    if (!selectedId) return 0
+    const relevantSessions = data.sessions
+      .filter((s) => s.entries.some((e) => e.exerciseId === selectedId))
+      .sort((a, b) => b.date.localeCompare(a.date))
+    if (relevantSessions.length === 0) return 0
+    const entry = relevantSessions[0].entries.find((e) => e.exerciseId === selectedId)!
+    const scoringSets = entry.sets.filter(countsTowardProgress)
+    if (scoringSets.length === 0) return 0
+    return Math.max(...scoringSets.map((s) => Math.round(epley1RM(s.weight, s.reps))))
+  }, [data.sessions, selectedId])
+
+  function handleAddGoal() {
+    const target = parseFloat(goalInput)
+    if (!selectedId || isNaN(target) || target <= 0) return
+    const ex = exercises.find((e) => e.id === selectedId)
+    if (!ex) return
+    if (currentGoal) deleteGoal(currentGoal.id)
+    addGoal({
+      id: createId(),
+      exerciseId: selectedId,
+      exerciseName: ex.name,
+      targetE1RM: target,
+      deadline: deadlineInput || undefined,
+      createdAt: new Date().toISOString(),
+    })
+    setGoalInput('')
+    setDeadlineInput('')
+  }
 
   const today = new Date().toISOString().slice(0, 10)
   const todayEntry = data.bodyWeightLog.find((e) => e.date === today)
@@ -193,6 +227,69 @@ export function Progress() {
             )}
           </Card>
         </>
+      )}
+
+      {/* Cíl pro cvik */}
+      {loggedIds.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">Cíl pro cvik</h2>
+          <Card className="space-y-3">
+            {currentGoal ? (
+              <>
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold">
+                      {currentE1RM >= currentGoal.targetE1RM ? '🏆 Dosaženo!' : `${currentE1RM} / ${currentGoal.targetE1RM} kg 1RM`}
+                    </span>
+                    <span className="text-xs text-muted">
+                      {Math.min(100, Math.round((currentE1RM / currentGoal.targetE1RM) * 100))} %
+                    </span>
+                  </div>
+                  <div className="h-2 w-full rounded-full bg-surface-2 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-accent transition-all"
+                      style={{ width: `${Math.min(100, Math.round((currentE1RM / currentGoal.targetE1RM) * 100))}%` }}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-muted">
+                    <span>Cíl: {currentGoal.targetE1RM} kg 1RM</span>
+                    {currentGoal.deadline && <span>Deadline: {currentGoal.deadline}</span>}
+                  </div>
+                </div>
+                <Button variant="danger" size="sm" className="w-full" onClick={() => deleteGoal(currentGoal.id)}>
+                  Smazat cíl
+                </Button>
+              </>
+            ) : (
+              <>
+                <p className="text-xs text-muted">Nastav cílový odhadovaný 1RM pro <strong>{exercise?.name ?? 'tento cvik'}</strong>.</p>
+                <div className="flex gap-2">
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    placeholder="120"
+                    value={goalInput}
+                    onChange={(e) => setGoalInput(e.target.value)}
+                    className="h-10 flex-1 rounded-btn bg-surface-2 px-3 text-sm text-fg placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent"
+                  />
+                  <span className="flex items-center text-sm text-muted shrink-0">kg 1RM</span>
+                </div>
+                <div className="flex gap-2 items-center">
+                  <input
+                    type="date"
+                    value={deadlineInput}
+                    onChange={(e) => setDeadlineInput(e.target.value)}
+                    className="h-10 flex-1 rounded-btn bg-surface-2 px-3 text-sm text-muted focus:outline-none focus:ring-2 focus:ring-accent"
+                  />
+                  <span className="text-xs text-muted shrink-0">deadline (volitelné)</span>
+                </div>
+                <Button size="sm" className="w-full" onClick={handleAddGoal} disabled={!goalInput}>
+                  Nastavit cíl
+                </Button>
+              </>
+            )}
+          </Card>
+        </section>
       )}
 
       {/* PR seznam */}

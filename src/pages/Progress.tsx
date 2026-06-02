@@ -3,7 +3,7 @@ import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianG
 import { useAppState } from '@/state/AppStateContext'
 import { epley1RM, countsTowardProgress, findExercise, allExercises } from '@/core'
 import type { WorkoutSession } from '@/core'
-import { PageHeader, Card } from '@/components/ui'
+import { PageHeader, Card, Button } from '@/components/ui'
 import { formatDateCZ } from '@/lib/format'
 
 type Metric = 'maxWeight' | 'e1rm' | 'volume'
@@ -64,7 +64,7 @@ function PRList({ sessions }: { sessions: WorkoutSession[] }) {
 }
 
 export function Progress() {
-  const { data } = useAppState()
+  const { data, logBodyWeight, deleteBodyWeightEntry } = useAppState()
   const exercises = allExercises(data.customExercises)
 
   // Cviky, které se aspoň jednou odcvičily
@@ -84,9 +84,54 @@ export function Progress() {
 
   const exercise = exercises.find(e => e.id === selectedId)
 
+  const today = new Date().toISOString().slice(0, 10)
+  const todayEntry = data.bodyWeightLog.find((e) => e.date === today)
+  const lastWeightEntry = data.bodyWeightLog.length > 0
+    ? [...data.bodyWeightLog].sort((a, b) => b.date.localeCompare(a.date))[0]
+    : null
+  const [weightInput, setWeightInput] = useState(todayEntry ? String(todayEntry.kg) : '')
+
+  const weightChartData = useMemo(
+    () =>
+      [...data.bodyWeightLog]
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .map((e) => ({ date: formatDateCZ(e.date + 'T12:00:00'), value: e.kg })),
+    [data.bodyWeightLog],
+  )
+
+  function handleSaveWeight() {
+    const kg = parseFloat(weightInput)
+    if (isNaN(kg) || kg < 20 || kg > 300) return
+    logBodyWeight({ date: today, kg })
+  }
+
   return (
     <div className="space-y-5">
       <PageHeader title="Progres" subtitle="Grafy a rekordy" />
+
+      {/* Tělesná váha — quick input */}
+      <Card className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold">Dnešní váha</h2>
+          {lastWeightEntry && lastWeightEntry.date !== today && (
+            <span className="text-xs text-muted">Naposledy: {lastWeightEntry.kg} kg</span>
+          )}
+        </div>
+        <div className="flex gap-2 items-center">
+          <input
+            type="number"
+            inputMode="decimal"
+            placeholder="75.5"
+            value={weightInput}
+            onChange={(e) => setWeightInput(e.target.value)}
+            className="h-11 flex-1 rounded-btn bg-surface-2 px-4 text-sm text-fg placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent"
+          />
+          <span className="text-sm text-muted shrink-0">kg</span>
+          <Button size="sm" onClick={handleSaveWeight} disabled={!weightInput}>
+            {todayEntry ? 'Aktualizovat' : 'Uložit'}
+          </Button>
+        </div>
+      </Card>
 
       {loggedIds.length === 0 ? (
         <p className="text-center text-sm text-muted py-8">Zatím žádná data. Odtrénuj první trénink!</p>
@@ -155,6 +200,50 @@ export function Progress() {
         <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">Osobní rekordy</h2>
         <PRList sessions={data.sessions} />
       </section>
+
+      {/* Tělesná váha — graf */}
+      {data.bodyWeightLog.length >= 2 && (
+        <section className="space-y-2">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">Tělesná váha</h2>
+          <Card className="p-0 overflow-hidden">
+            <div className="px-4 pt-3 pb-1 flex items-center justify-between">
+              <div>
+                <div className="font-display text-sm font-bold">
+                  {lastWeightEntry?.kg} kg
+                </div>
+                <div className="text-xs text-muted">Aktuální váha</div>
+              </div>
+              {lastWeightEntry && (
+                <button
+                  onClick={() => deleteBodyWeightEntry(lastWeightEntry.date)}
+                  className="text-xs text-muted hover:text-danger"
+                >
+                  Smazat poslední
+                </button>
+              )}
+            </div>
+            <ResponsiveContainer width="100%" height={180}>
+              <AreaChart data={weightChartData} margin={{ top: 8, right: 16, left: -10, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="weightGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#c6ff00" stopOpacity={0.25} />
+                    <stop offset="95%" stopColor="#c6ff00" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2e" vertical={false} />
+                <XAxis dataKey="date" tick={{ fill: '#8a8a93', fontSize: 10 }} tickLine={false} axisLine={false} />
+                <YAxis tick={{ fill: '#8a8a93', fontSize: 10 }} tickLine={false} axisLine={false} width={40} domain={['auto', 'auto']} />
+                <Tooltip
+                  contentStyle={{ background: '#161618', border: '1px solid #2a2a2e', borderRadius: 12, fontSize: 12 }}
+                  labelStyle={{ color: '#fafafa', fontWeight: 700 }}
+                  itemStyle={{ color: '#c6ff00' }}
+                />
+                <Area type="monotone" dataKey="value" stroke="#c6ff00" strokeWidth={2} fill="url(#weightGrad)" dot={{ fill: '#c6ff00', r: 3 }} activeDot={{ r: 5 }} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </Card>
+        </section>
+      )}
     </div>
   )
 }

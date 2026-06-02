@@ -5,6 +5,7 @@ import { Card, EmptyState, PageHeader, Stat, buttonClasses, cn } from '@/compone
 import { DumbbellIcon, PlusIcon } from '@/components/icons'
 import { formatLongCZ, isThisMonth, isThisWeek } from '@/lib/format'
 import { sessionVolume, countScoringSets, workoutStreakWeeks, volumeLast30Days, topMuscleGroup } from '@/core'
+import { TrainingHeatmap } from '@/components/TrainingHeatmap'
 
 export function Dashboard() {
   const { data } = useAppState()
@@ -94,6 +95,10 @@ export function Dashboard() {
             </div>
           )}
 
+          {sessions.length > 0 && (
+            <TrainingHeatmap sessions={sessions} />
+          )}
+
           {lastSession && (
             <section className="space-y-2">
               <h2 className="text-sm font-semibold text-muted">Poslední trénink</h2>
@@ -138,6 +143,17 @@ export function Dashboard() {
                   >✕</button>
                 </div>
                 <ul className="space-y-2">
+                  {/* Volný trénink */}
+                  <button
+                    onClick={() => { setShowSplitPicker(false); setSplitPickerStep('groups'); navigate('/workout/free') }}
+                    className="flex w-full items-center gap-3 rounded-card border border-dashed border-border bg-surface px-4 py-3.5 text-left hover:border-accent/50 transition mb-2"
+                  >
+                    <span className="text-xl">⚡</span>
+                    <div>
+                      <span className="font-display text-base font-bold">Volný trénink</span>
+                      <div className="text-xs text-muted mt-0.5">Bez splitu — přidáš cviky sám</div>
+                    </div>
+                  </button>
                   {groups.map(([groupId, group]) => {
                     const hasOnlyOne = group.splits.length === 1
                     return (

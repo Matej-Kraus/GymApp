@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from 'react-router-dom'
 import { useCallback, useMemo, useRef, useState } from 'react'
-import type { SetLog, SetRole, WorkoutEntry, Exercise } from '@/core'
+import type { SetLog, SetRole, WorkoutEntry, Exercise, Split } from '@/core'
 import {
   allExercises,
   backoffWeight,
@@ -176,12 +176,15 @@ export function ActiveWorkout() {
   const { data, addSession } = useAppState()
   const settings = data.settings
 
-  const split = data.splits.find((s) => s.id === splitId)
+  const isFreeWorkout = splitId === 'free'
+  const split = isFreeWorkout
+    ? ({ id: 'free', name: 'Volný trénink', exerciseIds: [] } as Split)
+    : data.splits.find((s) => s.id === splitId)
   const startTime = useRef(Date.now())
 
   // Inicializace: pro každý cvik v splitu připravíme draft serie s návrhy
   const initialEntries = useMemo<DraftEntry[]>(() => {
-    if (!split) return []
+    if (isFreeWorkout || !split) return []
     return split.exerciseIds.map((exId) => {
       const exercise = findExercise(exId, data.customExercises)
       const { working: lastWorking, backoff: lastBackoff } = lastPerformance(data.sessions, exId)
@@ -322,7 +325,7 @@ export function ActiveWorkout() {
     navigate('/workout-summary', { state: { session: markedSession, previousSession } })
   }
 
-  if (!split) {
+  if (!isFreeWorkout && !split) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-bg p-6">
         <div className="text-center space-y-3">
@@ -338,7 +341,7 @@ export function ActiveWorkout() {
       {/* Záhlaví */}
       <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-border bg-bg/95 backdrop-blur-md px-4 py-3">
         <button onClick={() => { if (confirm('Opustit trénink? Neuložíte se.')) navigate('/') }} className="text-muted hover:text-fg">✕</button>
-        <h1 className="flex-1 font-display text-lg font-bold">{split.name}</h1>
+        <h1 className="flex-1 font-display text-lg font-bold">{split!.name}</h1>
         <span className="text-xs text-muted">{entries.reduce((n, e) => n + e.sets.filter((s) => s.completed).length, 0)} sérií</span>
       </header>
 

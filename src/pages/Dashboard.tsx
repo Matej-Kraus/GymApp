@@ -4,7 +4,7 @@ import { useAppState } from '@/state/AppStateContext'
 import { Card, EmptyState, PageHeader, Stat, buttonClasses, cn } from '@/components/ui'
 import { DumbbellIcon, PlusIcon } from '@/components/icons'
 import { formatLongCZ, isThisMonth, isThisWeek } from '@/lib/format'
-import { sessionVolume, countScoringSets } from '@/core'
+import { sessionVolume, countScoringSets, workoutStreakWeeks, volumeLast30Days, topMuscleGroup } from '@/core'
 
 export function Dashboard() {
   const { data } = useAppState()
@@ -20,6 +20,15 @@ export function Dashboard() {
 
   const weekCount = sessions.filter((s) => isThisWeek(s.date)).length
   const monthCount = sessions.filter((s) => isThisMonth(s.date)).length
+
+  const streakWeeks = workoutStreakWeeks(sessions)
+  const vol30 = Math.round(volumeLast30Days(sessions))
+  const topMuscle = topMuscleGroup(sessions, data.customExercises)
+
+  const MUSCLE_CZ: Record<string, string> = {
+    Chest: 'Hrudník', Back: 'Záda', Legs: 'Nohy',
+    Shoulders: 'Ramena', Arms: 'Paže', Core: 'Core',
+  }
 
   const todayRaw = formatLongCZ(new Date().toISOString())
   const today = todayRaw.charAt(0).toUpperCase() + todayRaw.slice(1)
@@ -64,6 +73,26 @@ export function Dashboard() {
             <Stat label="Tréninky tento týden" value={weekCount} />
             <Stat label="Tento měsíc" value={monthCount} />
           </div>
+
+          {sessions.length > 0 && (
+            <div className="grid grid-cols-2 gap-3">
+              <Stat
+                label="Streak"
+                value={streakWeeks}
+                unit={streakWeeks === 1 ? 'týden' : streakWeeks < 5 ? 'týdny' : 'týdnů'}
+              />
+              <Stat
+                label="Objem 30 dní"
+                value={vol30.toLocaleString('cs-CZ')}
+                unit="kg"
+              />
+              {topMuscle && (
+                <div className="col-span-2">
+                  <Stat label="Nejčastěji trénováno" value={MUSCLE_CZ[topMuscle] ?? topMuscle} />
+                </div>
+              )}
+            </div>
+          )}
 
           {lastSession && (
             <section className="space-y-2">

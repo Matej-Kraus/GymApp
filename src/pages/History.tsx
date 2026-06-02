@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppState } from '@/state/AppStateContext'
-import { sessionVolume, countScoringSets, epley1RM } from '@/core'
-import type { WorkoutSession } from '@/core'
-import { Button, Card, PageHeader } from '@/components/ui'
+import { sessionVolume, countScoringSets, epley1RM, findExercise } from '@/core'
+import type { WorkoutSession, Exercise } from '@/core'
+import { Button, Card, PageHeader, Stat, cn } from '@/components/ui'
 import { formatDateCZ, formatLongCZ } from '@/lib/format'
 
 // ── Kalendář ──────────────────────────────────────────────────────────────
@@ -141,6 +141,8 @@ export function History() {
   const [year, setYear] = useState(now.getFullYear())
   const [month, setMonth] = useState(now.getMonth())
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
+  const [activeTab, setActiveTab] = useState<'calendar' | 'exercise'>('calendar')
+  const [selectedExerciseId, setSelectedExerciseId] = useState<string>('')
 
   const trainingDays = new Set(data.sessions.map(s => s.date.slice(0, 10)))
 
@@ -148,6 +150,34 @@ export function History() {
     ? data.sessions.filter(s => s.date.slice(0, 10) === selectedDate)
       .sort((a, b) => b.date.localeCompare(a.date))
     : []
+
+  const loggedExercises = useMemo<Exercise[]>(() => {
+    const ids = new Set<string>()
+    data.sessions.forEach((s) => s.entries.forEach((e) => ids.add(e.exerciseId)))
+    return [...ids]
+      .map((id) => findExercise(id, data.customExercises))
+      .filter((e): e is Exercise => !!e)
+      .sort((a, b) => a.name.localeCompare(b.name))
+  }, [data.sessions, data.customExercises])
+
+  const exerciseForHistory = selectedExerciseId || loggedExercises[0]?.id || ''
+
+  const sessionsWithExercise = useMemo(() => {
+    if (!exerciseForHistory) return []
+    return data.sessions
+      .filter((s) => s.entries.some((e) => e.exerciseId === exerciseForHistory))
+      .sort((a, b) => b.date.localeCompare(a.date))
+  }, [data.sessions, exerciseForHistory])
+
+  const exerciseStats = useMemo(() => {
+    if (!exerciseForHistory || sessionsWithExercise.length === 0) return null
+    const allSets = sessionsWithExercise.flatMap((s) =>
+      s.entries.find((e) => e.exerciseId === exerciseForHistory)?.sets
+        .filter((set) => set.role === 'working' && set.completed) ?? []
+    )
+    const maxWeight = allSets.length ? Math.max(...allSets.map((s) => s.weight)) : 0
+    return { count: sessionsWithExercise.length, maxWeight }
+  }, [sessionsWithExercise, exerciseForHistory])
 
   function prevMonth() {
     if (month === 0) { setYear(y => y - 1); setMonth(11) } else setMonth(m => m - 1)
@@ -160,36 +190,112 @@ export function History() {
     <div className="space-y-4">
       <PageHeader title="Historie" subtitle={`${data.sessions.length} tréninků`} />
 
-      <Calendar
-        year={year} month={month}
-        trainingDays={trainingDays}
-        selected={selectedDate}
-        onSelect={setSelectedDate}
-        onPrev={prevMonth} onNext={nextMonth}
-      />
+      {/* Tab přepínač */}
+      <div className="flex gap-1 rounded-btn bg-surface-2 p-1">
+        {(['calendar', 'exercise'] as const).map((tab) => (
+          <button
+            key={tab}
+            onClick={() => setActiveTab(tab)}
+            className={cn(
+              'flex-1 rounded-[0.55rem] py-2 text-xs font-semibold transition',
+              activeTab === tab ? 'bg-accent text-accent-fg' : 'text-muted',
+            )}
+          >
+            {tab === 'calendar' ? 'Kalendář' : 'Cvik'}
+          </button>
+        ))}
+      </div>
 
-      {selectedDate && sessionsOnDay.length === 0 && (
-        <p className="text-center text-sm text-muted">{formatDateCZ(selectedDate + 'T12:00:00')}</p>
-      )}
+      {activeTab === 'calendar' ? (
+        <>
+          <Calendar
+            year={year} month={month}
+            trainingDays={trainingDays}
+            selected={selectedDate}
+            onSelect={setSelectedDate}
+            onPrev={prevMonth} onNext={nextMonth}
+          />
+          {selectedDate && sessionsOnDay.length === 0 && (
+            <p className="text-center text-sm text-muted">{formatDateCZ(selectedDate + 'T12:00:00')}</p>
+          )}
+          {sessionsOnDay.map((session) => (
+            <WorkoutDetail
+              key={session.id}
+              session={session}
+              onDelete={() => {
+                if (confirm('Smazat tento trénink?')) {
+                  deleteSession(session.id)
+                  if (sessionsOnDay.length === 1) setSelectedDate(null)
+                }
+              }}
+              onRepeat={() => {
+                if (session.splitId) navigate(`/workout/${session.splitId}`)
+              }}
+            />
+          ))}
+          {data.sessions.length === 0 && (
+            <p className="text-center text-sm text-muted py-8">Zatím žádné odtrénované tréninky.</p>
+          )}
+        </>
+      ) : (
+        <div className="space-y-4">
+          {loggedExercises.length === 0 ? (
+            <p className="text-center text-sm text-muted py-8">Zatím žádné odtrénované cviky.</p>
+          ) : (
+            <>
+              <select
+                value={exerciseForHistory}
+                onChange={(e) => setSelectedExerciseId(e.target.value)}
+                className="h-12 w-full rounded-btn bg-surface-2 px-4 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent"
+              >
+                {loggedExercises.map((ex) => (
+                  <option key={ex.id} value={ex.id}>{ex.name}</option>
+                ))}
+              </select>
 
-      {sessionsOnDay.map(session => (
-        <WorkoutDetail
-          key={session.id}
-          session={session}
-          onDelete={() => {
-            if (confirm('Smazat tento trénink?')) {
-              deleteSession(session.id)
-              if (sessionsOnDay.length === 1) setSelectedDate(null)
-            }
-          }}
-          onRepeat={() => {
-            if (session.splitId) navigate(`/workout/${session.splitId}`)
-          }}
-        />
-      ))}
+              {exerciseStats && (
+                <div className="grid grid-cols-2 gap-3">
+                  <Stat label="Odtrénováno" value={exerciseStats.count} unit="×" />
+                  <Stat label="Max váha" value={exerciseStats.maxWeight} unit="kg" />
+                </div>
+              )}
 
-      {data.sessions.length === 0 && (
-        <p className="text-center text-sm text-muted py-8">Zatím žádné odtrénované tréninky.</p>
+              <div className="space-y-2">
+                {sessionsWithExercise.map((session) => {
+                  const entry = session.entries.find((e) => e.exerciseId === exerciseForHistory)!
+                  const working = entry.sets.filter((s) => s.role === 'working' && s.completed)
+                  const backoff = entry.sets.filter((s) => s.role === 'backoff' && s.completed)
+                  const warmups = entry.sets.filter((s) => s.role === 'warmup' && s.completed)
+                  return (
+                    <Card key={session.id} className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="font-display font-bold">{session.splitName}</span>
+                        <span className="text-xs text-muted">{formatLongCZ(session.date)}</span>
+                      </div>
+                      <div className="text-xs text-muted space-y-0.5">
+                        {warmups.length > 0 && (
+                          <div>W: {warmups.map((s) => `${s.reps}×${s.weight}`).join(', ')} kg</div>
+                        )}
+                        {working.map((s, i) => (
+                          <div key={i}>
+                            {i + 1}: <span className="text-fg font-semibold">{s.reps}×{s.weight} kg</span>
+                            {s.rpe ? <span> @{s.rpe}</span> : null}
+                            {s.isPR ? <span className="text-accent font-bold"> PR</span> : null}
+                          </div>
+                        ))}
+                        {backoff.map((s, i) => (
+                          <div key={i}>
+                            B: <span className="text-accent font-semibold">{s.reps}×{s.weight} kg</span>
+                          </div>
+                        ))}
+                      </div>
+                    </Card>
+                  )
+                })}
+              </div>
+            </>
+          )}
+        </div>
       )}
     </div>
   )

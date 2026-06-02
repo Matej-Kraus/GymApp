@@ -1,10 +1,10 @@
 import { useNavigate, useParams } from 'react-router-dom'
 import { useCallback, useMemo, useRef, useState } from 'react'
-import type { SetLog, SetRole, WorkoutEntry } from '@/core'
+import type { SetLog, SetRole, WorkoutEntry, Exercise } from '@/core'
 import {
+  allExercises,
   backoffWeight,
   createId,
-  epley1RM,
   findExercise,
   lastPerformance,
   markPRs,
@@ -13,6 +13,7 @@ import {
 import { useAppState } from '@/state/AppStateContext'
 import { Button, cn } from '@/components/ui'
 import { ExerciseImage } from '@/components/ExerciseImage'
+import { ExercisePicker } from '@/components/ExercisePicker'
 
 // ── Typy lokálního stavu ───────────────────────────────────────────────────
 
@@ -143,6 +144,25 @@ function SetRow({ set, onChange, onDelete }: SetRowProps) {
   )
 }
 
+// ── DescriptionBlock ───────────────────────────────────────────────────────
+
+function DescriptionBlock({ description }: { description: string }) {
+  const [open, setOpen] = useState(true)
+  return (
+    <div className="px-4 py-3 border-b border-border bg-surface-2">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        className="flex items-center gap-2 w-full text-left"
+      >
+        <span className="text-base">📖</span>
+        <span className="text-xs text-muted flex-1 font-medium">Popis cviku</span>
+        <span className="text-xs text-muted">{open ? '▲' : '▼'}</span>
+      </button>
+      {open && <p className="mt-2 text-xs text-muted leading-relaxed">{description}</p>}
+    </div>
+  )
+}
+
 // ── Hlavní obrazovka ───────────────────────────────────────────────────────
 
 export function ActiveWorkout() {
@@ -187,6 +207,31 @@ export function ActiveWorkout() {
   const [entries, setEntries] = useState<DraftEntry[]>(initialEntries)
   const [notes, setNotes] = useState('')
   const [showPR, setShowPR] = useState<string | null>(null) // exerciseName pro PR oslavu
+  const [showExercisePicker, setShowExercisePicker] = useState(false)
+
+  function removeEntry(entryIdx: number) {
+    setEntries((prev) => prev.filter((_, i) => i !== entryIdx))
+  }
+
+  function addEntry(exercise: Exercise) {
+    if (entries.some((e) => e.exerciseId === exercise.id)) return
+    const { working: lastWorking, backoff: lastBackoff } = lastPerformance(data.sessions, exercise.id)
+    const numWorking = exercise.defaultSets ?? 3
+    const workingSets: DraftSet[] = []
+    for (let i = 0; i < numWorking; i++) {
+      const lastW = lastWorking[i] ?? null
+      const sug = suggestWorkingSet(lastW, exercise, { unit: 'kg', smallestPlateKg: settings.smallestPlateKg })
+      workingSets.push(blankWorking(sug, lastW ? { weight: lastW.weight, reps: lastW.reps } : null))
+    }
+    const lastB = lastBackoff[0] ?? null
+    const workingWeightProposal = workingSets[0]?.suggestion?.weight ?? null
+    const backoffSet = blankBackoff(workingWeightProposal, lastB ? { weight: lastB.weight, reps: lastB.reps } : null, settings)
+    setEntries((prev) => [...prev, {
+      exerciseId: exercise.id,
+      sets: [blankWarmup(), blankWarmup(), ...workingSets, backoffSet],
+    }])
+    setShowExercisePicker(false)
+  }
 
   const updateSet = useCallback((entryIdx: number, setIdx: number, patch: Partial<DraftSet>) => {
     setEntries((prev) => {
@@ -298,68 +343,107 @@ export function ActiveWorkout() {
           const exercise = findExercise(entry.exerciseId, data.customExercises)
           if (!exercise) return null
 
-          // Minulý výkon (pro zobrazení "minule")
+          const warmupSets = entry.sets.map((s, si) => ({ s, si })).filter(({ s }) => s.role === 'warmup')
+          const workingSets = entry.sets.map((s, si) => ({ s, si })).filter(({ s }) => s.role === 'working')
+          const backoffSets = entry.sets.map((s, si) => ({ s, si })).filter(({ s }) => s.role === 'backoff')
           const { working: lastWorking, backoff: lastBackoff } = lastPerformance(data.sessions, exercise.id)
+          const firstWorkingSuggestion = workingSets[0]?.s.suggestion
 
           return (
-            <section key={entry.exerciseId} className="space-y-3">
-              {/* Cvik záhlaví */}
-              <div className="flex items-center gap-3">
+            <section key={entry.exerciseId} className="rounded-2xl bg-surface border border-border overflow-hidden">
+              {/* Záhlaví cviku */}
+              <div className="flex items-center gap-3 p-4 border-b border-border">
                 <ExerciseImage exercise={exercise} className="h-14 w-14 rounded-xl object-cover shrink-0" />
-                <div>
+                <div className="flex-1 min-w-0">
                   <h2 className="font-display text-lg font-bold">{exercise.name}</h2>
                   <p className="text-xs text-muted">{exercise.muscleGroup} · {exercise.equipment}</p>
                 </div>
+                <button
+                  onClick={() => { if (confirm(`Odebrat ${exercise.name} z tréninku?`)) removeEntry(ei) }}
+                  className="text-muted hover:text-danger text-lg shrink-0 px-1"
+                  aria-label="Odebrat cvik"
+                >✕</button>
               </div>
 
-              {/* "Minule" přehled */}
+              {/* Popis cviku */}
+              {exercise.description && (
+                <DescriptionBlock description={exercise.description} />
+              )}
+
+              {/* Minulý výkon */}
               {(lastWorking.length > 0 || lastBackoff.length > 0) && (
-                <div className="rounded-xl bg-surface-2 px-3 py-2 space-y-1">
-                  <span className="text-xs font-semibold text-muted uppercase tracking-wide">Minule</span>
+                <div className="px-4 py-2 bg-surface-2 border-b border-border">
+                  <span className="text-xs font-semibold text-muted uppercase tracking-wide">Minule: </span>
                   {lastWorking.map((s, i) => (
-                    <div key={i} className="text-xs text-fg">
-                      Working {i + 1}: <span className="font-bold">{s.reps}×{s.weight} kg</span>
-                      {s.rpe ? <span className="text-muted"> @{s.rpe}</span> : null}
-                      {' '}
-                      <span className="text-muted">1RM≈{Math.round(epley1RM(s.weight, s.reps))} kg</span>
-                    </div>
+                    <span key={i} className="text-xs text-fg">
+                      {i > 0 && ' · '}{s.reps}×{s.weight} kg{s.rpe ? ` @${s.rpe}` : ''}
+                    </span>
                   ))}
                   {lastBackoff.map((s, i) => (
-                    <div key={i} className="text-xs text-accent">
-                      Back-off: <span className="font-bold">{s.reps}×{s.weight} kg</span>
-                    </div>
+                    <span key={i} className="text-xs text-accent ml-2">B: {s.reps}×{s.weight} kg</span>
                   ))}
                 </div>
               )}
 
-              {/* Série */}
-              <div className="space-y-1.5">
-                {entry.sets.map((set, si) => (
-                  <SetRow
-                    key={set.id}
-                    set={set}
-                    onChange={(patch) => updateSet(ei, si, patch)}
-                    onDelete={() => removeSet(ei, si)}
-                  />
-                ))}
-              </div>
+              <div className="p-4 space-y-4">
+                {/* Warm-up sekce */}
+                <div className="space-y-1.5">
+                  <div className="text-xs font-semibold text-muted uppercase tracking-wide">Warm-up</div>
+                  {warmupSets.map(({ s, si }) => (
+                    <SetRow key={s.id} set={s} onChange={(p) => updateSet(ei, si, p)} onDelete={() => removeSet(ei, si)} />
+                  ))}
+                  <button onClick={() => addSet(ei, 'warmup')} className="text-xs text-muted hover:text-fg border border-dashed border-border rounded-md px-3 py-1.5 w-full">
+                    + Přidat warm-up
+                  </button>
+                </div>
 
-              {/* Návrh / cíl pro první working sérii */}
-              {entry.sets.find((s) => s.role === 'working')?.suggestion && (
-                <p className="rounded-xl bg-surface-2 px-3 py-2 text-xs text-muted">
-                  💡 {entry.sets.find((s) => s.role === 'working')!.suggestion!.reason}
-                </p>
-              )}
+                {/* Working sekce */}
+                <div className="space-y-1.5">
+                  <div className="text-xs font-semibold text-fg uppercase tracking-wide">Working série</div>
+                  {workingSets.map(({ s, si }) => (
+                    <SetRow key={s.id} set={s} onChange={(p) => updateSet(ei, si, p)} onDelete={() => removeSet(ei, si)} />
+                  ))}
+                  {firstWorkingSuggestion && (
+                    <p className="rounded-xl bg-surface-2 px-3 py-2 text-xs text-muted">
+                      💡 {firstWorkingSuggestion.reason}
+                    </p>
+                  )}
+                  <button onClick={() => addSet(ei, 'working')} className="text-xs text-muted hover:text-fg border border-dashed border-border rounded-md px-3 py-1.5 w-full">
+                    + Přidat working sérii
+                  </button>
+                </div>
 
-              {/* Přidat sérii */}
-              <div className="flex gap-2 text-xs">
-                <button onClick={() => addSet(ei, 'warmup')} className="rounded-md border border-border px-3 py-1.5 text-muted hover:text-fg">+ Warm-up</button>
-                <button onClick={() => addSet(ei, 'working')} className="rounded-md border border-border px-3 py-1.5 text-muted hover:text-fg">+ Working</button>
-                <button onClick={() => addSet(ei, 'backoff')} className="rounded-md border border-accent/30 px-3 py-1.5 text-accent/70 hover:text-accent">+ Back-off</button>
+                {/* Back-off sekce */}
+                <div className="space-y-1.5">
+                  <div className="text-xs font-semibold text-accent uppercase tracking-wide">Back-off</div>
+                  {backoffSets.map(({ s, si }) => (
+                    <SetRow key={s.id} set={s} onChange={(p) => updateSet(ei, si, p)} onDelete={() => removeSet(ei, si)} />
+                  ))}
+                  <button onClick={() => addSet(ei, 'backoff')} className="text-xs text-accent/70 hover:text-accent border border-dashed border-accent/30 rounded-md px-3 py-1.5 w-full">
+                    + Přidat back-off
+                  </button>
+                </div>
               </div>
             </section>
           )
         })}
+
+        {/* Přidat cvik */}
+        <button
+          onClick={() => setShowExercisePicker(true)}
+          className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border py-4 text-sm text-muted hover:text-fg hover:border-accent/50 transition"
+        >
+          <span className="text-lg">+</span> Přidat cvik
+        </button>
+
+        {showExercisePicker && (
+          <ExercisePicker
+            exercises={allExercises(data.customExercises)}
+            selectedIds={entries.map((e) => e.exerciseId)}
+            onToggle={addEntry}
+            onClose={() => setShowExercisePicker(false)}
+          />
+        )}
 
         {/* Poznámka */}
         <div>

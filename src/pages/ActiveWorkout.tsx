@@ -74,6 +74,7 @@ function setToLog(s: DraftSet): SetLog {
 interface SetRowProps {
   set: DraftSet
   onChange: (patch: Partial<DraftSet>) => void
+  onDelete: () => void
   isWorking?: boolean
 }
 
@@ -84,12 +85,12 @@ const ROLE_COLOR: Record<SetRole, string> = {
   backoff: 'text-accent/70',
 }
 
-function SetRow({ set, onChange, isWorking = false }: SetRowProps) {
+function SetRow({ set, onChange, onDelete, isWorking = false }: SetRowProps) {
   const accepted = set.completed && !set.skipped
 
   return (
     <div className={cn(
-      'grid grid-cols-[32px_1fr_1fr_46px_28px_32px] items-center gap-1 px-3 py-1.5 border-t border-border transition-colors',
+      'grid grid-cols-[32px_1fr_1fr_46px_28px_32px_20px] items-center gap-1 px-3 py-1.5 border-t border-border transition-colors',
       set.skipped ? 'opacity-40' :
       isWorking && accepted ? 'bg-accent/10' :
       isWorking ? 'bg-accent/5' : '',
@@ -145,6 +146,12 @@ function SetRow({ set, onChange, isWorking = false }: SetRowProps) {
           accepted ? 'bg-accent text-accent-fg' : 'bg-surface text-muted',
         )}
       >{accepted ? '✓' : '○'}</button>
+
+      <button
+        onClick={onDelete}
+        className="h-6 w-5 text-muted/25 hover:text-danger active:text-danger text-xs transition shrink-0"
+        title="Smazat sérii"
+      >✕</button>
     </div>
   )
 }
@@ -218,6 +225,13 @@ export function ActiveWorkout() {
 
   function removeEntry(entryIdx: number) {
     setEntries((prev) => prev.filter((_, i) => i !== entryIdx))
+  }
+
+  function removeSet(entryIdx: number, setIdx: number) {
+    setEntries((prev) => prev.map((e, ei) => {
+      if (ei !== entryIdx) return e
+      return { ...e, sets: e.sets.filter((_, si) => si !== setIdx) }
+    }))
   }
 
   function autoWarmup(entryIdx: number) {
@@ -398,7 +412,7 @@ export function ActiveWorkout() {
 
               {/* Warmup řádky */}
               {warmupSets.map(({ s, si }) => (
-                <SetRow key={s.id} set={s} onChange={(p) => updateSet(ei, si, p)} />
+                <SetRow key={s.id} set={s} onChange={(p) => updateSet(ei, si, p)} onDelete={() => removeSet(ei, si)} />
               ))}
 
               {/* Working separator */}
@@ -413,7 +427,7 @@ export function ActiveWorkout() {
 
               {/* Working řádky */}
               {workingSets.map(({ s, si }) => (
-                <SetRow key={s.id} set={s} onChange={(p) => updateSet(ei, si, p)} isWorking />
+                <SetRow key={s.id} set={s} onChange={(p) => updateSet(ei, si, p)} onDelete={() => removeSet(ei, si)} isWorking />
               ))}
 
               {/* Back-off separator */}
@@ -423,7 +437,7 @@ export function ActiveWorkout() {
 
               {/* Back-off řádky */}
               {backoffSets.map(({ s, si }) => (
-                <SetRow key={s.id} set={s} onChange={(p) => updateSet(ei, si, p)} />
+                <SetRow key={s.id} set={s} onChange={(p) => updateSet(ei, si, p)} onDelete={() => removeSet(ei, si)} />
               ))}
 
               {/* Přidat sérii + přidat cvik */}

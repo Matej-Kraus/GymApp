@@ -17,7 +17,13 @@ export function Splits() {
 
   function applyTemplate(tpl: (typeof SPLIT_TEMPLATES)[number]) {
     tpl.splits.forEach((s) => {
-      addSplit({ id: createId(), name: s.name, exerciseIds: s.exerciseIds })
+      addSplit({
+        id: createId(),
+        name: s.name,
+        exerciseIds: s.exerciseIds,
+        groupId: tpl.groupId,
+        groupName: tpl.name,
+      })
     })
     setTemplateMenuOpen(false)
   }

@@ -124,3 +124,38 @@ describe('PR a objem', () => {
     expect(sessionVolume(s)).toBe(255) // 42,5 × 6
   })
 })
+
+import { SPLIT_TEMPLATES, BUILTIN_EXERCISES } from './exerciseDb'
+
+describe('SPLIT_TEMPLATES', () => {
+  it('obsahuje Bro Split s 5 dny', () => {
+    const broSplit = SPLIT_TEMPLATES.find((t) => t.groupId === 'bro-split')
+    expect(broSplit).toBeDefined()
+    expect(broSplit!.splits).toHaveLength(5)
+    const dayNames = broSplit!.splits.map((s) => s.name)
+    expect(dayNames).toEqual(['Chest', 'Back', 'Shoulders', 'Legs', 'Arms'])
+  })
+
+  it('všechny šablony mají groupId', () => {
+    for (const tpl of SPLIT_TEMPLATES) {
+      expect(tpl.groupId).toBeTruthy()
+    }
+  })
+
+  it('všechna exercise ID v šablonách existují v databázi', () => {
+    const ids = new Set(BUILTIN_EXERCISES.map((e) => e.id))
+    for (const tpl of SPLIT_TEMPLATES) {
+      for (const day of tpl.splits) {
+        for (const exId of day.exerciseIds) {
+          expect(ids.has(exId), `Cvik '${exId}' v šabloně '${tpl.name}/${day.name}' neexistuje`).toBe(true)
+        }
+      }
+    }
+  })
+
+  it('vestavěné cviky mají description', () => {
+    for (const ex of BUILTIN_EXERCISES) {
+      expect(ex.description, `Cvik '${ex.id}' nemá description`).toBeTruthy()
+    }
+  })
+})

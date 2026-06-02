@@ -84,16 +84,16 @@ const ROLE_COLOR: Record<SetRole, string> = {
 }
 
 function SetRow({ set, onChange, onDelete }: SetRowProps) {
-  const accepted = set.completed
+  const accepted = set.completed && !set.skipped
 
   return (
     <div className={cn(
-      'flex items-center gap-2 rounded-xl px-2 py-2 transition-colors',
-      accepted ? 'bg-accent/10' : 'bg-surface-2',
+      'flex items-center gap-1.5 rounded-xl px-2 py-1.5 transition-colors',
+      set.skipped ? 'opacity-40' : accepted ? 'bg-accent/10' : 'bg-surface-2',
     )}>
       {/* Role badge */}
-      <span className={cn('w-5 shrink-0 text-center text-xs font-bold', ROLE_COLOR[set.role])}>
-        {ROLE_LABEL[set.role] || ''}
+      <span className={cn('w-4 shrink-0 text-center text-xs font-bold', ROLE_COLOR[set.role])}>
+        {ROLE_LABEL[set.role] || '·'}
       </span>
 
       {/* Váha */}
@@ -102,8 +102,9 @@ function SetRow({ set, onChange, onDelete }: SetRowProps) {
         inputMode="decimal"
         placeholder={set.suggestion ? String(set.suggestion.weight) : '0'}
         value={set.weight}
+        disabled={set.skipped}
         onChange={(e) => onChange({ weight: e.target.value })}
-        className="h-11 w-20 rounded-lg bg-surface px-2 text-center font-display text-lg font-bold text-fg placeholder:text-muted/50 focus:outline-none focus:ring-2 focus:ring-accent"
+        className="h-10 w-[72px] rounded-lg bg-surface px-1 text-center font-display text-base font-bold text-fg placeholder:text-muted/40 focus:outline-none focus:ring-2 focus:ring-accent disabled:pointer-events-none"
       />
       <span className="shrink-0 text-xs text-muted">kg</span>
 
@@ -113,26 +114,41 @@ function SetRow({ set, onChange, onDelete }: SetRowProps) {
         inputMode="numeric"
         placeholder={set.suggestion ? String(set.suggestion.reps) : '0'}
         value={set.reps}
+        disabled={set.skipped}
         onChange={(e) => onChange({ reps: e.target.value })}
-        className="h-11 w-16 rounded-lg bg-surface px-2 text-center font-display text-lg font-bold text-fg placeholder:text-muted/50 focus:outline-none focus:ring-2 focus:ring-accent"
+        className="h-10 w-[56px] rounded-lg bg-surface px-1 text-center font-display text-base font-bold text-fg placeholder:text-muted/40 focus:outline-none focus:ring-2 focus:ring-accent disabled:pointer-events-none"
       />
       <span className="shrink-0 text-xs text-muted">rep</span>
 
-      {/* RPE — rychlý výběr tlačítky */}
+      {/* RPE */}
       <select
         value={set.rpe}
+        disabled={set.skipped}
         onChange={(e) => onChange({ rpe: e.target.value })}
-        className="h-11 w-16 rounded-lg bg-surface px-1 text-xs text-muted focus:outline-none focus:ring-2 focus:ring-accent"
+        className="h-10 w-14 rounded-lg bg-surface px-0.5 text-xs text-muted focus:outline-none focus:ring-2 focus:ring-accent disabled:pointer-events-none"
       >
         <option value="">RPE</option>
         {[6, 7, 8, 9, 10].map((r) => <option key={r} value={r}>@{r}</option>)}
       </select>
 
+      {/* Skip */}
+      <button
+        onClick={() => onChange({ skipped: !set.skipped, completed: false })}
+        className={cn(
+          'ml-auto h-8 w-8 shrink-0 rounded-lg text-sm font-bold transition active:scale-95',
+          set.skipped ? 'bg-surface-2 text-accent' : 'bg-surface-2 text-muted/40 hover:text-muted',
+        )}
+        title={set.skipped ? 'Zrušit přeskočení' : 'Přeskočit sérii'}
+      >
+        —
+      </button>
+
       {/* Odškrtnutí */}
       <button
-        onClick={() => onChange({ completed: !set.completed })}
+        onClick={() => onChange({ completed: !set.completed, skipped: false })}
+        disabled={set.skipped}
         className={cn(
-          'ml-auto h-10 w-10 shrink-0 rounded-xl text-lg font-bold transition active:scale-95',
+          'h-9 w-9 shrink-0 rounded-xl text-base font-bold transition active:scale-95 disabled:pointer-events-none',
           accepted ? 'bg-accent text-accent-fg' : 'bg-surface text-muted',
         )}
       >
@@ -140,7 +156,7 @@ function SetRow({ set, onChange, onDelete }: SetRowProps) {
       </button>
 
       {/* Smazat sérii */}
-      <button onClick={onDelete} className="text-muted hover:text-danger text-lg shrink-0">✕</button>
+      <button onClick={onDelete} className="text-muted/40 hover:text-danger text-base shrink-0">✕</button>
     </div>
   )
 }
@@ -383,14 +399,15 @@ export function ActiveWorkout() {
                 {/* Working sekce */}
                 <div className="space-y-1.5">
                   <div className="text-xs font-semibold text-fg uppercase tracking-wide">Working série</div>
+                  {firstWorkingSuggestion && (
+                    <div className="flex items-center gap-2 rounded-lg bg-accent/10 border border-accent/20 px-3 py-2">
+                      <span className="text-sm">🎯</span>
+                      <span className="text-xs text-accent font-semibold">{firstWorkingSuggestion.reason}</span>
+                    </div>
+                  )}
                   {workingSets.map(({ s, si }) => (
                     <SetRow key={s.id} set={s} onChange={(p) => updateSet(ei, si, p)} onDelete={() => removeSet(ei, si)} />
                   ))}
-                  {firstWorkingSuggestion && (
-                    <p className="rounded-xl bg-surface-2 px-3 py-2 text-xs text-muted">
-                      💡 {firstWorkingSuggestion.reason}
-                    </p>
-                  )}
                   <button onClick={() => addSet(ei, 'working')} className="text-xs text-muted hover:text-fg border border-dashed border-border rounded-md px-3 py-1.5 w-full">
                     + Přidat working sérii
                   </button>

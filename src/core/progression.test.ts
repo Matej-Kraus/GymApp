@@ -183,3 +183,71 @@ describe('SPLIT_TEMPLATES', () => {
     }
   })
 })
+
+import { workoutStreakWeeks, volumeLast30Days, topMuscleGroup } from './stats'
+
+const DAY_MS = 86_400_000
+
+function makeSession(daysAgo: number, exerciseId = 'bench-barbell'): WorkoutSession {
+  return {
+    id: `test-${daysAgo}-${exerciseId}`,
+    date: new Date(Date.now() - daysAgo * DAY_MS).toISOString(),
+    splitId: null,
+    splitName: 'Test',
+    durationMinutes: 60,
+    notes: '',
+    entries: [{
+      exerciseId,
+      exerciseName: 'Test',
+      sets: [{ weight: 100, reps: 5, rpe: 8, completed: true, role: 'working' as const, isPR: false }],
+    }],
+  }
+}
+
+describe('volumeLast30Days', () => {
+  it('vrátí 0 pro prázdný seznam', () => {
+    expect(volumeLast30Days([])).toBe(0)
+  })
+
+  it('počítá jen tréninky za posledních 30 dní', () => {
+    const sessions = [
+      makeSession(5),
+      makeSession(20),
+      makeSession(40),
+    ]
+    // 5 days ago: 100×5=500, 20 days ago: 500, 40 days ago: outside range
+    expect(volumeLast30Days(sessions)).toBe(1000)
+  })
+})
+
+describe('topMuscleGroup', () => {
+  it('vrátí null pro prázdný seznam', () => {
+    expect(topMuscleGroup([], [])).toBeNull()
+  })
+
+  it('vrátí nejčastější svalovou skupinu', () => {
+    const sessions = [
+      makeSession(1, 'bench-barbell'),
+      makeSession(2, 'bench-barbell'),
+      makeSession(3, 'squat'),
+    ]
+    // bench-barbell = Chest (2x), squat = Legs (1x)
+    expect(topMuscleGroup(sessions, [])).toBe('Chest')
+  })
+})
+
+describe('workoutStreakWeeks', () => {
+  it('vrátí 0 pro prázdný seznam', () => {
+    expect(workoutStreakWeeks([])).toBe(0)
+  })
+
+  it('vrátí aspoň 1 pro trénink tento nebo minulý týden', () => {
+    const sessions = [makeSession(3)]
+    expect(workoutStreakWeeks(sessions)).toBeGreaterThanOrEqual(1)
+  })
+
+  it('vrátí 0 pro trénink starší než 2 týdny bez aktuálního', () => {
+    const sessions = [makeSession(20)]
+    expect(workoutStreakWeeks(sessions)).toBe(0)
+  })
+})

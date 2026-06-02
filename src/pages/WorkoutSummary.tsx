@@ -9,6 +9,76 @@ interface SummaryState {
   previousSession: WorkoutSession | null
 }
 
+function generateWorkoutImage(
+  splitName: string,
+  date: string,
+  volumeKg: number,
+  sets: number,
+  exercises: number,
+  hasPR: boolean,
+): string {
+  const canvas = document.createElement('canvas')
+  canvas.width = 400
+  canvas.height = 240
+  const ctx = canvas.getContext('2d')!
+
+  ctx.fillStyle = '#0d0d0d'
+  ctx.fillRect(0, 0, 400, 240)
+
+  ctx.fillStyle = '#C6FF00'
+  ctx.fillRect(0, 0, 4, 240)
+
+  ctx.fillStyle = '#FFFFFF'
+  ctx.font = 'bold 26px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.fillText(splitName, 24, 46)
+
+  ctx.fillStyle = '#666666'
+  ctx.font = '13px -apple-system, BlinkMacSystemFont, sans-serif'
+  const dateStr = new Date(date).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' })
+  ctx.fillText(dateStr, 24, 68)
+
+  if (hasPR) {
+    ctx.fillStyle = '#C6FF0030'
+    ctx.beginPath()
+    // @ts-ignore
+    ctx.roundRect(24, 80, 60, 22, 11)
+    ctx.fill()
+    ctx.fillStyle = '#C6FF00'
+    ctx.font = 'bold 11px -apple-system, BlinkMacSystemFont, sans-serif'
+    ctx.fillText('PR', 34, 95)
+  }
+
+  ctx.fillStyle = '#222222'
+  ctx.fillRect(24, 116, 352, 1)
+
+  ctx.fillStyle = '#C6FF00'
+  ctx.font = 'bold 36px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.fillText(volumeKg.toLocaleString('cs-CZ'), 24, 162)
+  ctx.fillStyle = '#555555'
+  ctx.font = '12px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.fillText('kg objem', 24, 180)
+
+  ctx.fillStyle = '#FFFFFF'
+  ctx.font = 'bold 36px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.fillText(String(sets), 180, 162)
+  ctx.fillStyle = '#555555'
+  ctx.font = '12px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.fillText('sérií', 180, 180)
+
+  ctx.fillStyle = '#FFFFFF'
+  ctx.font = 'bold 36px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.fillText(String(exercises), 270, 162)
+  ctx.fillStyle = '#555555'
+  ctx.font = '12px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.fillText('cviků', 270, 180)
+
+  ctx.fillStyle = '#333333'
+  ctx.font = '10px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.fillText('Workout Tracker', 24, 222)
+
+  return canvas.toDataURL('image/png')
+}
+
 export function WorkoutSummary() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -27,6 +97,36 @@ export function WorkoutSummary() {
   const volumeDelta = prevVolume !== null ? volume - prevVolume : null
   const hasPR = session.entries.some((e) => e.sets.some((s) => s.isPR))
   const prEntries = session.entries.filter((e) => e.sets.some((s) => s.isPR))
+
+  async function handleShare() {
+    const dataUrl = generateWorkoutImage(
+      session.splitName,
+      session.date,
+      volume,
+      sets,
+      exerciseCount,
+      hasPR,
+    )
+
+    if (navigator.share && navigator.canShare) {
+      try {
+        const response = await fetch(dataUrl)
+        const blob = await response.blob()
+        const file = new File([blob], `workout-${session.date.slice(0, 10)}.png`, { type: 'image/png' })
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: `${session.splitName} — trénink` })
+          return
+        }
+      } catch {
+        // fallback
+      }
+    }
+
+    const a = document.createElement('a')
+    a.href = dataUrl
+    a.download = `workout-${session.date.slice(0, 10)}.png`
+    a.click()
+  }
 
   return (
     <div className="min-h-screen bg-bg pb-8">
@@ -111,7 +211,7 @@ export function WorkoutSummary() {
             variant="secondary"
             size="lg"
             className="px-5"
-            onClick={() => {/* Apple Watch / sdílení — zatím placeholder */}}
+            onClick={handleShare}
           >
             Sdílet
           </Button>

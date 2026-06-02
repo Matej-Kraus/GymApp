@@ -8,6 +8,7 @@ import {
   findExercise,
   lastPerformance,
   markPRs,
+  roundToIncrement,
   suggestWorkingSet,
 } from '@/core'
 import { useAppState } from '@/state/AppStateContext'
@@ -73,90 +74,77 @@ function setToLog(s: DraftSet): SetLog {
 interface SetRowProps {
   set: DraftSet
   onChange: (patch: Partial<DraftSet>) => void
-  onDelete: () => void
+  isWorking?: boolean
 }
 
-const ROLE_LABEL: Record<SetRole, string> = { warmup: 'W', working: '', backoff: 'B' }
+const ROLE_LABEL: Record<SetRole, string> = { warmup: 'W', working: '·', backoff: 'B' }
 const ROLE_COLOR: Record<SetRole, string> = {
-  warmup: 'text-muted',
-  working: 'text-fg',
-  backoff: 'text-accent',
+  warmup: 'text-muted/50',
+  working: 'text-muted/30',
+  backoff: 'text-accent/70',
 }
 
-function SetRow({ set, onChange, onDelete }: SetRowProps) {
+function SetRow({ set, onChange, isWorking = false }: SetRowProps) {
   const accepted = set.completed && !set.skipped
 
   return (
     <div className={cn(
-      'flex items-center gap-1.5 rounded-xl px-2 py-1.5 transition-colors',
-      set.skipped ? 'opacity-40' : accepted ? 'bg-accent/10' : 'bg-surface-2',
+      'grid grid-cols-[32px_1fr_1fr_46px_28px_32px] items-center gap-1 px-3 py-1.5 border-t border-border transition-colors',
+      set.skipped ? 'opacity-40' :
+      isWorking && accepted ? 'bg-accent/10' :
+      isWorking ? 'bg-accent/5' : '',
     )}>
-      {/* Role badge */}
-      <span className={cn('w-4 shrink-0 text-center text-xs font-bold', ROLE_COLOR[set.role])}>
-        {ROLE_LABEL[set.role] || '·'}
+      <span className={cn('text-[10px] font-bold text-center', ROLE_COLOR[set.role])}>
+        {ROLE_LABEL[set.role]}
       </span>
 
-      {/* Váha */}
       <input
         type="number"
         inputMode="decimal"
-        placeholder={set.suggestion ? String(set.suggestion.weight) : '0'}
+        placeholder={set.suggestion ? String(set.suggestion.weight) : '—'}
         value={set.weight}
         disabled={set.skipped}
         onChange={(e) => onChange({ weight: e.target.value })}
-        className="h-10 w-[72px] rounded-lg bg-surface px-1 text-center font-display text-base font-bold text-fg placeholder:text-muted/40 focus:outline-none focus:ring-2 focus:ring-accent disabled:pointer-events-none"
+        className="w-full h-9 rounded-lg bg-surface px-1 text-center font-display text-sm font-bold text-fg placeholder:text-muted/30 focus:outline-none focus:ring-2 focus:ring-accent disabled:pointer-events-none"
       />
-      <span className="shrink-0 text-xs text-muted">kg</span>
 
-      {/* Opakování */}
       <input
         type="number"
         inputMode="numeric"
-        placeholder={set.suggestion ? String(set.suggestion.reps) : '0'}
+        placeholder={set.suggestion ? String(set.suggestion.reps) : '—'}
         value={set.reps}
         disabled={set.skipped}
         onChange={(e) => onChange({ reps: e.target.value })}
-        className="h-10 w-[56px] rounded-lg bg-surface px-1 text-center font-display text-base font-bold text-fg placeholder:text-muted/40 focus:outline-none focus:ring-2 focus:ring-accent disabled:pointer-events-none"
+        className="w-full h-9 rounded-lg bg-surface px-1 text-center font-display text-sm font-bold text-fg placeholder:text-muted/30 focus:outline-none focus:ring-2 focus:ring-accent disabled:pointer-events-none"
       />
-      <span className="shrink-0 text-xs text-muted">rep</span>
 
-      {/* RPE */}
       <select
         value={set.rpe}
         disabled={set.skipped}
         onChange={(e) => onChange({ rpe: e.target.value })}
-        className="h-10 w-14 rounded-lg bg-surface px-0.5 text-xs text-muted focus:outline-none focus:ring-2 focus:ring-accent disabled:pointer-events-none"
+        className="w-full h-9 rounded-lg bg-surface px-0.5 text-xs text-muted focus:outline-none focus:ring-2 focus:ring-accent disabled:pointer-events-none"
       >
-        <option value="">RPE</option>
+        <option value="">—</option>
         {[6, 7, 8, 9, 10].map((r) => <option key={r} value={r}>@{r}</option>)}
       </select>
 
-      {/* Skip */}
       <button
         onClick={() => onChange({ skipped: !set.skipped, completed: false })}
         className={cn(
-          'ml-auto h-8 w-8 shrink-0 rounded-lg text-sm font-bold transition active:scale-95',
-          set.skipped ? 'bg-surface-2 text-accent' : 'bg-surface-2 text-muted/40 hover:text-muted',
+          'h-8 w-7 rounded-lg text-xs font-bold transition active:scale-95',
+          set.skipped ? 'bg-surface-2 text-accent' : 'bg-surface-2 text-muted/30 hover:text-muted',
         )}
-        title={set.skipped ? 'Zrušit přeskočení' : 'Přeskočit sérii'}
-      >
-        —
-      </button>
+        title={set.skipped ? 'Zrušit přeskočení' : 'Přeskočit'}
+      >—</button>
 
-      {/* Odškrtnutí */}
       <button
         onClick={() => onChange({ completed: !set.completed, skipped: false })}
         disabled={set.skipped}
         className={cn(
-          'h-9 w-9 shrink-0 rounded-xl text-base font-bold transition active:scale-95 disabled:pointer-events-none',
+          'h-8 w-8 rounded-xl text-sm font-bold transition active:scale-95 disabled:pointer-events-none',
           accepted ? 'bg-accent text-accent-fg' : 'bg-surface text-muted',
         )}
-      >
-        {accepted ? '✓' : '○'}
-      </button>
-
-      {/* Smazat sérii */}
-      <button onClick={onDelete} className="text-muted/40 hover:text-danger text-base shrink-0">✕</button>
+      >{accepted ? '✓' : '○'}</button>
     </div>
   )
 }
@@ -227,6 +215,30 @@ export function ActiveWorkout() {
 
   function removeEntry(entryIdx: number) {
     setEntries((prev) => prev.filter((_, i) => i !== entryIdx))
+  }
+
+  function autoWarmup(entryIdx: number) {
+    const entry = entries[entryIdx]
+    const workingSets = entry.sets.filter((s) => s.role === 'working')
+    const workingWeight =
+      (workingSets[0]?.weight ? parseFloat(workingSets[0].weight) : null) ||
+      workingSets[0]?.suggestion?.weight ||
+      null
+    if (!workingWeight || workingWeight <= 0) return
+
+    const round = (w: number) => roundToIncrement(w, settings.smallestPlateKg)
+    const newWarmups: DraftSet[] = [
+      { ...blankWarmup(), weight: String(round(workingWeight * 0.4)), reps: '10' },
+      { ...blankWarmup(), weight: String(round(workingWeight * 0.6)), reps: '5' },
+      { ...blankWarmup(), weight: String(round(workingWeight * 0.8)), reps: '3' },
+    ]
+
+    setEntries((prev) =>
+      prev.map((e, i) => {
+        if (i !== entryIdx) return e
+        return { ...e, sets: [...newWarmups, ...e.sets.filter((s) => s.role !== 'warmup')] }
+      }),
+    )
   }
 
   function addEntry(exercise: Exercise) {
@@ -386,42 +398,64 @@ export function ActiveWorkout() {
 
               <div className="p-4 space-y-4">
                 {/* Warm-up sekce */}
-                <div className="space-y-1.5">
-                  <div className="text-xs font-semibold text-muted uppercase tracking-wide">Warm-up</div>
-                  {warmupSets.map(({ s, si }) => (
-                    <SetRow key={s.id} set={s} onChange={(p) => updateSet(ei, si, p)} onDelete={() => removeSet(ei, si)} />
-                  ))}
-                  <button onClick={() => addSet(ei, 'warmup')} className="text-xs text-muted hover:text-fg border border-dashed border-border rounded-md px-3 py-1.5 w-full">
-                    + Přidat warm-up
-                  </button>
+                <div>
+                  <div className="flex items-center justify-between px-3 pb-0.5">
+                    <span className="text-xs font-semibold text-muted uppercase tracking-wide">Warm-up</span>
+                    <button onClick={() => autoWarmup(ei)} className="text-[10px] text-muted/50 hover:text-accent border border-dashed border-border rounded px-2 py-0.5">Auto</button>
+                  </div>
+                  <div className="rounded-xl border border-border overflow-hidden">
+                    {warmupSets.map(({ s, si }) => (
+                      <div key={s.id} className="relative group">
+                        <SetRow set={s} onChange={(p) => updateSet(ei, si, p)} />
+                        <button onClick={() => removeSet(ei, si)} className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 text-[10px] text-muted/40 hover:text-danger transition">✕</button>
+                      </div>
+                    ))}
+                    <button onClick={() => addSet(ei, 'warmup')} className="w-full text-xs text-muted hover:text-fg px-3 py-1.5 border-t border-dashed border-border">
+                      + Přidat warm-up
+                    </button>
+                  </div>
                 </div>
 
                 {/* Working sekce */}
-                <div className="space-y-1.5">
-                  <div className="text-xs font-semibold text-fg uppercase tracking-wide">Working série</div>
+                <div>
+                  <div className="px-3 pb-0.5">
+                    <span className="text-xs font-semibold text-fg uppercase tracking-wide">Working série</span>
+                  </div>
                   {firstWorkingSuggestion && (
-                    <div className="flex items-center gap-2 rounded-lg bg-accent/10 border border-accent/20 px-3 py-2">
+                    <div className="flex items-center gap-2 rounded-lg bg-accent/10 border border-accent/20 px-3 py-2 mb-1">
                       <span className="text-sm">🎯</span>
                       <span className="text-xs text-accent font-semibold">{firstWorkingSuggestion.reason}</span>
                     </div>
                   )}
-                  {workingSets.map(({ s, si }) => (
-                    <SetRow key={s.id} set={s} onChange={(p) => updateSet(ei, si, p)} onDelete={() => removeSet(ei, si)} />
-                  ))}
-                  <button onClick={() => addSet(ei, 'working')} className="text-xs text-muted hover:text-fg border border-dashed border-border rounded-md px-3 py-1.5 w-full">
-                    + Přidat working sérii
-                  </button>
+                  <div className="rounded-xl border border-border overflow-hidden">
+                    {workingSets.map(({ s, si }) => (
+                      <div key={s.id} className="relative group">
+                        <SetRow set={s} onChange={(p) => updateSet(ei, si, p)} isWorking />
+                        <button onClick={() => removeSet(ei, si)} className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 text-[10px] text-muted/40 hover:text-danger transition">✕</button>
+                      </div>
+                    ))}
+                    <button onClick={() => addSet(ei, 'working')} className="w-full text-xs text-muted hover:text-fg px-3 py-1.5 border-t border-dashed border-border">
+                      + Přidat working sérii
+                    </button>
+                  </div>
                 </div>
 
                 {/* Back-off sekce */}
-                <div className="space-y-1.5">
-                  <div className="text-xs font-semibold text-accent uppercase tracking-wide">Back-off</div>
-                  {backoffSets.map(({ s, si }) => (
-                    <SetRow key={s.id} set={s} onChange={(p) => updateSet(ei, si, p)} onDelete={() => removeSet(ei, si)} />
-                  ))}
-                  <button onClick={() => addSet(ei, 'backoff')} className="text-xs text-accent/70 hover:text-accent border border-dashed border-accent/30 rounded-md px-3 py-1.5 w-full">
-                    + Přidat back-off
-                  </button>
+                <div>
+                  <div className="px-3 pb-0.5">
+                    <span className="text-xs font-semibold text-accent uppercase tracking-wide">Back-off</span>
+                  </div>
+                  <div className="rounded-xl border border-border overflow-hidden">
+                    {backoffSets.map(({ s, si }) => (
+                      <div key={s.id} className="relative group">
+                        <SetRow set={s} onChange={(p) => updateSet(ei, si, p)} />
+                        <button onClick={() => removeSet(ei, si)} className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 text-[10px] text-muted/40 hover:text-danger transition">✕</button>
+                      </div>
+                    ))}
+                    <button onClick={() => addSet(ei, 'backoff')} className="w-full text-xs text-accent/70 hover:text-accent px-3 py-1.5 border-t border-dashed border-accent/30">
+                      + Přidat back-off
+                    </button>
+                  </div>
                 </div>
               </div>
             </section>

@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import type { AppData, Exercise, Settings, Split, WorkoutSession } from '@/core'
-import { createId, createRepository, emptyData } from '@/core'
+import { createId, createRepository, emptyData, SAMPLE_SPLITS, SAMPLE_SESSIONS } from '@/core'
 import { localStorageStore } from '@/lib/localStorageStore'
 
 const repo = createRepository(localStorageStore)
@@ -28,6 +28,8 @@ interface AppStateValue {
   deleteCustomExercise: (id: string) => void
   replaceAllData: (data: AppData) => void
   resetAllData: () => void
+  loadSampleData: () => void
+  deleteSampleData: () => void
 }
 
 const AppStateContext = createContext<AppStateValue | null>(null)
@@ -76,6 +78,18 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         setData((d) => ({ ...d, customExercises: d.customExercises.filter((e) => e.id !== id) })),
       replaceAllData: (next) => setData(next),
       resetAllData: () => setData(emptyData()),
+      loadSampleData: () =>
+        setData((d) => ({
+          ...d,
+          splits: [...d.splits.filter((s) => !s.isSample), ...SAMPLE_SPLITS],
+          sessions: [...d.sessions.filter((s) => !s.isSample), ...SAMPLE_SESSIONS],
+        })),
+      deleteSampleData: () =>
+        setData((d) => ({
+          ...d,
+          splits: d.splits.filter((s) => !s.isSample),
+          sessions: d.sessions.filter((s) => !s.isSample),
+        })),
     }),
     [data],
   )

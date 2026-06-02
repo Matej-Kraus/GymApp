@@ -25,6 +25,7 @@ interface DraftSet {
   role: SetRole
   completed: boolean
   isPR: boolean
+  skipped: boolean
   /** Návrh z enginu (zobrazíme jako placeholder). */
   suggestion: { weight: number; reps: number; reason: string } | null
   /** Co jsem zvládl minule v téže sérii (working/backoff podle pořadí). */
@@ -39,18 +40,18 @@ interface DraftEntry {
 // ── Pomocníci ──────────────────────────────────────────────────────────────
 
 function blankWarmup(): DraftSet {
-  return { id: createId(), weight: '', reps: '', rpe: '', role: 'warmup', completed: false, isPR: false, suggestion: null, lastPerf: null }
+  return { id: createId(), weight: '', reps: '', rpe: '', role: 'warmup', completed: false, isPR: false, skipped: false, suggestion: null, lastPerf: null }
 }
 
 function blankWorking(suggestion: DraftSet['suggestion'], lastPerf: DraftSet['lastPerf']): DraftSet {
-  return { id: createId(), weight: '', reps: '', rpe: '', role: 'working', completed: false, isPR: false, suggestion, lastPerf }
+  return { id: createId(), weight: '', reps: '', rpe: '', role: 'working', completed: false, isPR: false, skipped: false, suggestion, lastPerf }
 }
 
 function blankBackoff(workingWeight: number | null, lastPerf: DraftSet['lastPerf'], settings: { smallestPlateKg: number }): DraftSet {
   const bw = workingWeight ? backoffWeight(workingWeight, { unit: 'kg', smallestPlateKg: settings.smallestPlateKg }) : null
   return {
     id: createId(), weight: bw ? String(bw) : '', reps: '', rpe: '',
-    role: 'backoff', completed: false, isPR: false,
+    role: 'backoff', completed: false, isPR: false, skipped: false,
     suggestion: bw && lastPerf ? { weight: bw, reps: lastPerf.reps + 1, reason: `Minule ${lastPerf.reps}×${lastPerf.weight} → dnes ${bw} kg, cíl víc než ${lastPerf.reps} opakování.` } : null,
     lastPerf,
   }
@@ -181,8 +182,8 @@ export function ActiveWorkout() {
       const exercise = findExercise(exId, data.customExercises)
       const { working: lastWorking, backoff: lastBackoff } = lastPerformance(data.sessions, exId)
 
-      // Návrhy pro working série (defaultně 3)
-      const numWorking = exercise?.defaultSets ?? 3
+      // Návrhy pro working série (defaultně 1)
+      const numWorking = 1
       const workingSets: DraftSet[] = []
       for (let i = 0; i < numWorking; i++) {
         const lastW = lastWorking[i] ?? null
@@ -215,7 +216,7 @@ export function ActiveWorkout() {
   function addEntry(exercise: Exercise) {
     if (entries.some((e) => e.exerciseId === exercise.id)) return
     const { working: lastWorking, backoff: lastBackoff } = lastPerformance(data.sessions, exercise.id)
-    const numWorking = exercise.defaultSets ?? 3
+    const numWorking = 1
     const workingSets: DraftSet[] = []
     for (let i = 0; i < numWorking; i++) {
       const lastW = lastWorking[i] ?? null
@@ -277,7 +278,7 @@ export function ActiveWorkout() {
     const rawEntries: WorkoutEntry[] = entries.map((e) => ({
       exerciseId: e.exerciseId,
       exerciseName: findExercise(e.exerciseId, data.customExercises)?.name ?? e.exerciseId,
-      sets: e.sets.map(setToLog),
+      sets: e.sets.filter((s) => !s.skipped).map(setToLog),
     }))
 
     const rawSession = {

@@ -124,6 +124,16 @@ export interface Settings {
   smallestPlateKg: number
 }
 
+/** Cíl pro konkrétní cvik — cílový odhadovaný 1RM. */
+export interface ExerciseGoal {
+  id: string
+  exerciseId: string
+  exerciseName: string
+  targetE1RM: number
+  deadline?: string
+  createdAt: string
+}
+
 /**
  * Kompletní stav aplikace tak, jak ho ukládáme i exportujeme (záloha).
  */
@@ -137,4 +147,6 @@ export interface AppData {
   settings: Settings
   /** Log tělesné váhy — jeden záznam na den. */
   bodyWeightLog: BodyWeightEntry[]
+  /** Cíle pro jednotlivé cviky (cílový 1RM). */
+  goals: ExerciseGoal[]
 }

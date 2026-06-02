@@ -29,6 +29,7 @@ export function emptyData(): AppData {
     sessions: [],
     settings: { ...defaultSettings },
     bodyWeightLog: [],
+    goals: [],
   }
 }
 
@@ -44,6 +45,7 @@ export function deserialize(raw: string | null): AppData {
       sessions: parsed.sessions ?? [],
       settings: { ...defaultSettings, ...(parsed.settings ?? {}) },
       bodyWeightLog: parsed.bodyWeightLog ?? [],
+      goals: parsed.goals ?? [],
     }
   } catch {
     return emptyData()

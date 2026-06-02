@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import type { AppData, Exercise, Settings, Split, WorkoutSession, BodyWeightEntry } from '@/core'
+import type { AppData, Exercise, ExerciseGoal, Settings, Split, WorkoutSession, BodyWeightEntry } from '@/core'
 import { createId, createRepository, emptyData, SAMPLE_SPLITS, SAMPLE_SESSIONS } from '@/core'
 import { localStorageStore } from '@/lib/localStorageStore'
 
@@ -32,6 +32,8 @@ interface AppStateValue {
   deleteSampleData: () => void
   logBodyWeight: (entry: BodyWeightEntry) => void
   deleteBodyWeightEntry: (date: string) => void
+  addGoal: (goal: ExerciseGoal) => void
+  deleteGoal: (id: string) => void
 }
 
 const AppStateContext = createContext<AppStateValue | null>(null)
@@ -105,6 +107,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           ...d,
           bodyWeightLog: d.bodyWeightLog.filter((e) => e.date !== date),
         })),
+      addGoal: (goal) => setData((d) => ({ ...d, goals: [...d.goals, goal] })),
+      deleteGoal: (id) => setData((d) => ({ ...d, goals: d.goals.filter((g) => g.id !== id) })),
     }),
     [data],
   )

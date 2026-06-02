@@ -206,7 +206,6 @@ export function ActiveWorkout() {
 
   const [entries, setEntries] = useState<DraftEntry[]>(initialEntries)
   const [notes, setNotes] = useState('')
-  const [showPR, setShowPR] = useState<string | null>(null) // exerciseName pro PR oslavu
   const [showExercisePicker, setShowExercisePicker] = useState(false)
 
   function removeEntry(entryIdx: number) {
@@ -293,18 +292,12 @@ export function ActiveWorkout() {
 
     const markedSession = markPRs(rawSession, data.sessions)
 
-    // Zjistíme, jestli byl překonán nějaký PR → oslava
-    const prExercise = rawEntries.find((_, i) =>
-      markedSession.entries[i]?.sets.some((s) => s.isPR),
-    )
-    if (prExercise) {
-      const ex = findExercise(prExercise.exerciseId, data.customExercises)
-      setShowPR(ex?.name ?? 'Osobní rekord!')
-    }
+    const previousSession = data.sessions
+      .filter((s) => s.splitId === split?.id)
+      .sort((a, b) => b.date.localeCompare(a.date))[0] ?? null
 
     addSession(markedSession)
-
-    if (!prExercise) navigate('/')
+    navigate('/workout-summary', { state: { session: markedSession, previousSession } })
   }
 
   if (!split) {
@@ -314,17 +307,6 @@ export function ActiveWorkout() {
           <p className="text-muted">Split nenalezen.</p>
           <Button onClick={() => navigate('/')}>Zpět domů</Button>
         </div>
-      </div>
-    )
-  }
-
-  if (showPR) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-bg p-6 text-center space-y-4">
-        <div className="text-6xl">🏆</div>
-        <h1 className="font-display text-3xl font-bold text-accent">Osobní rekord!</h1>
-        <p className="text-lg font-semibold">{showPR}</p>
-        <Button className="w-full max-w-xs" onClick={() => navigate('/')}>Hotovo</Button>
       </div>
     )
   }

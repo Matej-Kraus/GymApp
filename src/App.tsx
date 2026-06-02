@@ -6,6 +6,7 @@ import { ActiveWorkout } from '@/pages/ActiveWorkout'
 import { History } from '@/pages/History'
 import { Progress } from '@/pages/Progress'
 import { Settings } from '@/pages/Settings'
+import { WorkoutSummary } from '@/pages/WorkoutSummary'
 
 export function App() {
   return (
@@ -19,6 +20,7 @@ export function App() {
       </Route>
       {/* Aktivní trénink = fullscreen, bez spodní navigace */}
       <Route path="/workout/:splitId" element={<ActiveWorkout />} />
+      <Route path="/workout-summary" element={<WorkoutSummary />} />
     </Routes>
   )
 }

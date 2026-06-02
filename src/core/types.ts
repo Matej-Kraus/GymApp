@@ -109,6 +109,13 @@ export interface WorkoutSession {
   isSample?: boolean
 }
 
+/** Jeden záznam tělesné váhy. */
+export interface BodyWeightEntry {
+  /** Datum ve formátu "YYYY-MM-DD". */
+  date: string
+  kg: number
+}
+
 /** Uživatelská nastavení. */
 export interface Settings {
   /** Zobrazované jednotky (default kg). Interně počítáme vždy v kg. */
@@ -128,4 +135,6 @@ export interface AppData {
   splits: Split[]
   sessions: WorkoutSession[]
   settings: Settings
+  /** Log tělesné váhy — jeden záznam na den. */
+  bodyWeightLog: BodyWeightEntry[]
 }

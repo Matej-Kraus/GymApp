@@ -54,6 +54,8 @@ export interface Exercise {
   defaultRepRange: [number, number]
   /** Doporučený počet pracovních sérií, např. 3. */
   defaultSets: number
+  /** 1–2 věty: na co je cvik a jak se provádí. */
+  description?: string
 }
 
 /** Tréninkový split = pojmenovaná sada cviků (např. "Push"). */
@@ -62,6 +64,12 @@ export interface Split {
   name: string
   /** ID cviků v pořadí, v jakém se mají v tréninku cvičit. */
   exerciseIds: string[]
+  /** ID skupiny šablony (např. "ppl", "bro-split"). Splity bez groupId = vlastní. */
+  groupId?: string
+  /** Zobrazovaný název skupiny (např. "Push / Pull / Legs"). */
+  groupName?: string
+  /** true = vytvořeno jako ukázková data (lze hromadně smazat). */
+  isSample?: boolean
 }
 
 /** Jedna odcvičená série. */
@@ -97,6 +105,8 @@ export interface WorkoutSession {
   entries: WorkoutEntry[]
   durationMinutes: number | null
   notes: string
+  /** true = součást ukázkových dat. */
+  isSample?: boolean
 }
 
 /** Uživatelská nastavení. */

@@ -126,6 +126,30 @@ describe('PR a objem', () => {
 })
 
 import { SPLIT_TEMPLATES, BUILTIN_EXERCISES } from './exerciseDb'
+import { SAMPLE_SESSIONS, SAMPLE_SPLITS } from './sampleData'
+
+describe('sampleData', () => {
+  it('každý trénink má alespoň 1 entry s alespoň 1 sérií', () => {
+    for (const session of SAMPLE_SESSIONS) {
+      expect(session.entries.length).toBeGreaterThan(0)
+      for (const entry of session.entries) {
+        expect(entry.sets.length).toBeGreaterThan(0)
+      }
+    }
+  })
+
+  it('splity i sessions jsou označeny isSample', () => {
+    for (const s of SAMPLE_SPLITS) expect(s.isSample).toBe(true)
+    for (const s of SAMPLE_SESSIONS) expect(s.isSample).toBe(true)
+  })
+
+  it('splitId v sessions odkazuje na existující sample split', () => {
+    const splitIds = new Set(SAMPLE_SPLITS.map((s) => s.id))
+    for (const session of SAMPLE_SESSIONS) {
+      if (session.splitId) expect(splitIds.has(session.splitId)).toBe(true)
+    }
+  })
+})
 
 describe('SPLIT_TEMPLATES', () => {
   it('obsahuje Bro Split s 5 dny', () => {
